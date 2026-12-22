@@ -1,0 +1,24 @@
+# Exclude AI Studio artifacts, VCS, caches, tests, and local dev leftovers from Cloud Run builds
+.aistudio/
+.playwright-cli/
+.cache/
+.git/
+.gitignore
+node_modules/
+dist/
+build/
+coverage/
+*.log
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.bak
+*.map
+*.mp4
+*.webm
+.DS_Store
+.env*
+!.env.example
+**/*.test.ts
+security_spec.md

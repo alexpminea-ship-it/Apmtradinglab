@@ -1,0 +1,294 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-apm-bg: #060A14;
+  --color-apm-dash: #060B15;
+  --color-apm-sidebar: #080E1B;
+  --color-apm-card: #0E1728;
+  --color-apm-elevated: #111E33;
+  --color-apm-border: #22314A;
+  --color-apm-text: #F1F6FF;
+  --color-apm-muted: #A3B4CD;
+  --color-apm-accent: #59F6DB;
+  --color-apm-pos: #57EDC4;
+  --color-apm-neg: #FF8AA3;
+  --color-apm-violet: #8154FF;
+  --color-apm-blue: #388AF8;
+  --color-apm-cyan: #30F7D8;
+}
+
+:root {
+  --apm-bg: #060A14;
+  --apm-dashboard: #060B15;
+  --apm-sidebar: #080E1B;
+  --apm-card: #0E1728;
+  --apm-elevated: #111E33;
+  --apm-border: #22314A;
+  --apm-text: #F1F6FF;
+  --apm-text-secondary: #A3B4CD;
+  --apm-accent: #59F6DB;
+  --apm-positive: #57EDC4;
+  --apm-negative: #FF8AA3;
+  --apm-violet: #8154FF;
+  --apm-blue: #388AF8;
+  --apm-turquoise: #30F7D8;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #060A14;
+    color: #F1F6FF;
+    color-scheme: dark;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  body {
+    background-color: #060A14;
+    color: #F1F6FF;
+    letter-spacing: 0.004em;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* Subtle midnight-navy architectural backdrop with quiet radial depth */
+  .obsidian-grid-backdrop {
+    background-color: #060A14;
+    background-image:
+      radial-gradient(ellipse 80% 42% at 50% -10%, rgba(56, 138, 248, 0.12), transparent 65%),
+      radial-gradient(ellipse 46% 32% at 88% 8%, rgba(129, 84, 255, 0.10), transparent 65%),
+      linear-gradient(to right, rgba(34, 49, 74, 0.22) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(34, 49, 74, 0.22) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+    background-attachment: fixed;
+  }
+
+  /* Unified midnight-navy surface tokens */
+  .desk-surface {
+    background-color: #0E1728;
+    border: 1px solid #22314A;
+    border-radius: 1rem;
+  }
+
+  .desk-sub {
+    background-color: #111E33;
+    border: 1px solid rgba(34, 49, 74, 0.85);
+    border-radius: 0.75rem;
+  }
+
+  .desk-kpi-strip {
+    background-color: #0E1728;
+    border: 1px solid #22314A;
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+
+  /* Primary turquoise/aqua gradient CTA with crisp dark text */
+  .desk-btn-gold,
+  .apm-btn-primary {
+    background: linear-gradient(135deg, #59F6DB 0%, #30F7D8 52%, #388AF8 100%);
+    color: #060A14;
+    font-weight: 700;
+    border-radius: 0.75rem;
+    transition: filter 160ms ease, transform 150ms ease, box-shadow 160ms ease;
+    box-shadow: 0 8px 24px -10px rgba(48, 247, 216, 0.45);
+  }
+
+  .desk-btn-gold:hover:not(:disabled),
+  .apm-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 12px 28px -10px rgba(48, 247, 216, 0.6);
+  }
+
+  .desk-btn-gold:active:not(:disabled),
+  .apm-btn-primary:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .desk-btn-ghost {
+    background-color: rgba(14, 23, 40, 0.65);
+    color: #F1F6FF;
+    border: 1px solid #22314A;
+    border-radius: 0.75rem;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+
+  .desk-btn-ghost:hover:not(:disabled) {
+    border-color: rgba(89, 246, 219, 0.55);
+    color: #59F6DB;
+    background-color: #111E33;
+  }
+
+  /* Legacy alias mapped cleanly to the new turquoise/aqua gradient button */
+  .gold-metallic-btn {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #59F6DB 0%, #30F7D8 55%, #388AF8 100%);
+    color: #060A14;
+    box-shadow: 0 8px 24px -12px rgba(48, 247, 216, 0.48);
+    transition: filter 150ms ease, transform 150ms ease, box-shadow 160ms ease;
+  }
+
+  .gold-metallic-btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 12px 28px -10px rgba(48, 247, 216, 0.62);
+  }
+
+  .gold-metallic-btn:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  /* Legacy alias mapped cleanly to the new midnight-navy glass card surface */
+  .obsidian-panel {
+    background-color: rgba(14, 23, 40, 0.92);
+    border: 1px solid #22314A;
+    border-radius: 1rem;
+    box-shadow: 0 16px 40px -28px rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(10px);
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .obsidian-panel:hover {
+    border-color: rgba(89, 246, 219, 0.35);
+  }
+
+  .apm-glass-card {
+    background: linear-gradient(160deg, rgba(17, 30, 51, 0.82) 0%, rgba(14, 23, 40, 0.94) 100%);
+    border: 1px solid rgba(34, 49, 74, 0.95);
+    border-radius: 1rem;
+    backdrop-filter: blur(12px);
+    transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .apm-glass-card:hover {
+    border-color: rgba(89, 246, 219, 0.45);
+    box-shadow: 0 16px 36px -22px rgba(48, 247, 216, 0.25);
+  }
+
+  .gold-scan-line {
+    position: relative;
+    overflow: hidden;
+  }
+}
+
+/* Custom hairline range slider for Academy & Calculators */
+input[type="range"].desk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #22314A;
+  outline: none;
+}
+
+input[type="range"].desk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #59F6DB;
+  border: 2px solid #060A14;
+  cursor: pointer;
+}
+
+input[type="range"].desk-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #59F6DB;
+  border: 2px solid #060A14;
+  cursor: pointer;
+}
+
+/* Smooth accordion disclosure icon rotation */
+details[open] > summary .apm-faq-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-metallic-btn,
+  .desk-btn-gold,
+  .apm-btn-primary,
+  .desk-btn-ghost,
+  .apm-glass-card {
+    transition: none !important;
+  }
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #060A14;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #22314A;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #33486B;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background-color: #060A14 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header,
+  footer,
+  nav,
+  aside {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  #apm-official-certificate {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background-color: #060A14 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

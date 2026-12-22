@@ -1,0 +1,2806 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'alex.p.minea@gmail.com';
+    }
+
+    function encodeEmailKey(email) {
+      return email.lower()
+        .replace('_', '_U_')
+        .replace('@', '_A_')
+        .replace('\\.', '_D_')
+        .replace('-', '_H_')
+        .replace('\\+', '_P_');
+    }
+
+    function isPreauthorizedViewerEmail(email) {
+      return email.lower() == 'riccardocavallantirc@gmail.com' ||
+        email.lower() == 'qwertypaolo27@gmail.com';
+    }
+
+    function isDelegatedViewer() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        (
+          (
+            exists(/databases/$(database)/documents/delegated_viewers/$(encodeEmailKey(request.auth.token.email))) &&
+            get(/databases/$(database)/documents/delegated_viewers/$(encodeEmailKey(request.auth.token.email))).data.active == true &&
+            get(/databases/$(database)/documents/delegated_viewers/$(encodeEmailKey(request.auth.token.email))).data.email == request.auth.token.email.lower()
+          ) ||
+          (
+            !exists(/databases/$(database)/documents/delegated_viewers/$(encodeEmailKey(request.auth.token.email))) &&
+            isPreauthorizedViewerEmail(request.auth.token.email)
+          )
+        );
+    }
+
+    function isAdminOrViewer() {
+      return isAdmin() || isDelegatedViewer();
+    }
+
+    function isValidDelegatedViewer(data, delegateId) {
+      return data.keys().hasAll([
+          'id',
+          'email',
+          'label',
+          'active',
+          'addedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'email',
+          'label',
+          'active',
+          'addedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == delegateId &&
+        data.email is string &&
+        data.email.size() >= 5 &&
+        data.email.size() <= 160 &&
+        data.email == data.email.lower() &&
+        data.email.matches('^[a-z0-9._+\\-@]+$') &&
+        encodeEmailKey(data.email) == delegateId &&
+        data.label is string &&
+        data.label.size() <= 60 &&
+        data.active is bool &&
+        data.addedBy is string &&
+        data.addedBy.size() >= 5 &&
+        data.addedBy.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidMarket(val) {
+      return val is string && val in ['Forex', 'Metalli', 'Materie Prime', 'Crypto', 'Azioni'];
+    }
+
+    function isValidTimeframe(val) {
+      return val is string && val in ['5m', '15m', '30m', '1H', '4H', 'Daily', '1W'];
+    }
+
+    function isValidExperience(val) {
+      return val is string && val in ['Principiante', 'Intermedio', 'Avanzato'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'experienceLevel',
+          'preferredMarket',
+          'acceptedEducationalTerms',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'experienceLevel',
+          'preferredMarket',
+          'acceptedEducationalTerms',
+          'photoUrl',
+          'bio',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+        isValidExperience(data.experienceLevel) &&
+        isValidMarket(data.preferredMarket) &&
+        data.acceptedEducationalTerms is bool &&
+        data.acceptedEducationalTerms == true &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 65000)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 220)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateContact(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserStrategy(data) {
+      return data.keys().hasAll([
+          'uid',
+          'name',
+          'market',
+          'timeframe',
+          'entryRule',
+          'confirmationFilter',
+          'invalidationRule',
+          'targetRule',
+          'riskPerTradePct',
+          'maxDailyTrades',
+          'psychologyNote',
+          'createdDateLabel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'name',
+          'market',
+          'timeframe',
+          'entryRule',
+          'confirmationFilter',
+          'invalidationRule',
+          'targetRule',
+          'riskPerTradePct',
+          'maxDailyTrades',
+          'psychologyNote',
+          'createdDateLabel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        isValidMarket(data.market) &&
+        isValidTimeframe(data.timeframe) &&
+        data.entryRule is string && data.entryRule.size() >= 3 && data.entryRule.size() <= 400 &&
+        data.confirmationFilter is string && data.confirmationFilter.size() <= 400 &&
+        data.invalidationRule is string && data.invalidationRule.size() >= 3 && data.invalidationRule.size() <= 400 &&
+        data.targetRule is string && data.targetRule.size() <= 400 &&
+        data.riskPerTradePct is number && data.riskPerTradePct > 0 && data.riskPerTradePct <= 25 &&
+        data.maxDailyTrades is number && data.maxDailyTrades >= 1 && data.maxDailyTrades <= 20 &&
+        data.psychologyNote is string && data.psychologyNote.size() <= 400 &&
+        data.createdDateLabel is string && data.createdDateLabel.size() >= 8 && data.createdDateLabel.size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.keys().hasAll([
+          'uid',
+          'symbol',
+          'market',
+          'timeframe',
+          'direction',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'takeProfit',
+          'sizeUnits',
+          'pips',
+          'pnlEur',
+          'rrAchieved',
+          'outcome',
+          'emotion',
+          'notes',
+          'dateIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'symbol',
+          'market',
+          'timeframe',
+          'direction',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'takeProfit',
+          'sizeUnits',
+          'pips',
+          'pnlEur',
+          'rrAchieved',
+          'outcome',
+          'emotion',
+          'notes',
+          'dateIso',
+          'accountId',
+          'accountMode',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.symbol is string && data.symbol.size() >= 2 && data.symbol.size() <= 20 &&
+        isValidMarket(data.market) &&
+        isValidTimeframe(data.timeframe) &&
+        data.direction is string && data.direction in ['Rialzista', 'Ribassista'] &&
+        data.entryPrice is number && data.entryPrice >= 0 &&
+        data.exitPrice is number && data.exitPrice >= 0 &&
+        data.stopLoss is number && data.stopLoss >= 0 &&
+        data.takeProfit is number && data.takeProfit >= 0 &&
+        data.sizeUnits is number && data.sizeUnits > 0 &&
+        data.pips is number &&
+        data.pnlEur is number &&
+        data.rrAchieved is number &&
+        data.outcome is string && data.outcome in ['Profitto', 'Perdita', 'In corso'] &&
+        data.emotion is string && data.emotion in ['Disciplinato', 'Paziente', 'Ansioso', 'FOMO', 'Avventato'] &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 20 &&
+        (!('accountId' in data) || isValidId(data.accountId)) &&
+        (!('accountMode' in data) || (data.accountMode is string && data.accountMode in ['DEMO', 'LIVE'])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTradingAccount(data) {
+      return data.keys().hasAll([
+          'uid',
+          'name',
+          'broker',
+          'mode',
+          'startingBalanceEur',
+          'monthlyTargetPct',
+          'maxDailyDrawdownPct',
+          'maxTotalDrawdownPct',
+          'currency',
+          'notes',
+          'createdAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'name',
+          'broker',
+          'mode',
+          'startingBalanceEur',
+          'monthlyTargetPct',
+          'maxDailyDrawdownPct',
+          'maxTotalDrawdownPct',
+          'currency',
+          'notes',
+          'createdAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.broker is string && data.broker.size() >= 1 && data.broker.size() <= 40 &&
+        data.mode is string && data.mode in ['DEMO', 'LIVE'] &&
+        data.startingBalanceEur is number && data.startingBalanceEur >= 1 && data.startingBalanceEur <= 100000000 &&
+        data.monthlyTargetPct is number && data.monthlyTargetPct >= 0.5 && data.monthlyTargetPct <= 200 &&
+        data.maxDailyDrawdownPct is number && data.maxDailyDrawdownPct >= 0.5 && data.maxDailyDrawdownPct <= 50 &&
+        data.maxTotalDrawdownPct is number && data.maxTotalDrawdownPct >= 1 && data.maxTotalDrawdownPct <= 80 &&
+        data.currency is string && data.currency in ['EUR', 'USD'] &&
+        data.notes is string && data.notes.size() <= 240 &&
+        data.createdAtIso is string && data.createdAtIso.size() >= 8 && data.createdAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChecklistState(data) {
+      return data.keys().hasAll([
+          'uid',
+          'chk1',
+          'chk2',
+          'chk3',
+          'chk4',
+          'chk5',
+          'chk6',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'chk1',
+          'chk2',
+          'chk3',
+          'chk4',
+          'chk5',
+          'chk6',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.chk1 is bool &&
+        data.chk2 is bool &&
+        data.chk3 is bool &&
+        data.chk4 is bool &&
+        data.chk5 is bool &&
+        data.chk6 is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingEvent(data) {
+      return data.keys().hasAll([
+          'eventType',
+          'visitorId',
+          'sessionId',
+          'userId',
+          'section',
+          'detail',
+          'language',
+          'deviceType',
+          'referrerHost',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'eventType',
+          'visitorId',
+          'sessionId',
+          'userId',
+          'section',
+          'detail',
+          'language',
+          'deviceType',
+          'referrerHost',
+          'countryCode',
+          'countryName',
+          'city',
+          'region',
+          'sourceChannel',
+          'utmSource',
+          'utmMedium',
+          'utmCampaign',
+          'refCode',
+          'landingPath',
+          'os',
+          'browser',
+          'timezone',
+          'isReturning',
+          'createdAt'
+        ]) &&
+        data.eventType is string &&
+        data.eventType in ['visit', 'section_view', 'registration_view', 'registration_started', 'registration_abandoned', 'user_registered', 'user_login', 'partner_click', 'strategy_saved'] &&
+        isValidId(data.visitorId) &&
+        data.visitorId.size() >= 8 && data.visitorId.size() <= 64 &&
+        isValidId(data.sessionId) &&
+        data.sessionId.size() >= 8 && data.sessionId.size() <= 64 &&
+        isValidId(data.userId) &&
+        ((!isSignedIn() && data.userId == 'guest') || (isSignedIn() && data.userId == request.auth.uid)) &&
+        data.section is string &&
+        data.section in ['dashboard', 'analisi', 'calcolatore', 'strategia', 'journal', 'social', 'academy', 'broker', 'account', 'legale', 'impostazioni', 'waitlist', 'bot_preview', 'referral', 'premium'] &&
+        data.detail is string && data.detail.size() <= 120 &&
+        data.language is string && data.language in ['it', 'en', 'es'] &&
+        data.deviceType is string && data.deviceType in ['desktop', 'mobile'] &&
+        data.referrerHost is string && data.referrerHost.size() <= 120 &&
+        (!('countryCode' in data) || (data.countryCode is string && data.countryCode.size() == 2 && data.countryCode.matches('^[A-Z]{2}$'))) &&
+        (!('countryName' in data) || (data.countryName is string && data.countryName.size() <= 56)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 56)) &&
+        (!('region' in data) || (data.region is string && data.region.size() <= 56)) &&
+        (!('sourceChannel' in data) || (data.sourceChannel is string && data.sourceChannel in ['direct', 'instagram', 'tiktok', 'telegram', 'youtube', 'x', 'facebook', 'whatsapp', 'google', 'bing', 'referral_link', 'other'])) &&
+        (!('utmSource' in data) || (data.utmSource is string && data.utmSource.size() <= 64)) &&
+        (!('utmMedium' in data) || (data.utmMedium is string && data.utmMedium.size() <= 64)) &&
+        (!('utmCampaign' in data) || (data.utmCampaign is string && data.utmCampaign.size() <= 80)) &&
+        (!('refCode' in data) || (data.refCode is string && data.refCode.size() <= 32)) &&
+        (!('landingPath' in data) || (data.landingPath is string && data.landingPath.size() <= 120)) &&
+        (!('os' in data) || (data.os is string && data.os.size() <= 32)) &&
+        (!('browser' in data) || (data.browser is string && data.browser.size() <= 32)) &&
+        (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 64)) &&
+        (!('isReturning' in data) || data.isReturning is bool) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBotTradingStyle(val) {
+      return val is string && val in ['SCALP', 'SCALP_AGGRESSIVE', 'SWING', 'DAY', 'MULTI_VOLUME'];
+    }
+
+    function isValidOwnerBotState(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'active',
+          'initialCapitalEur',
+          'riskPerTradePct',
+          'maxOpenPositions',
+          'minConfluence',
+          'minRR',
+          'dailyDrawdownLimitPct',
+          'marketFilter',
+          'timeframeFilter',
+          'cashBalanceEur',
+          'peakEquityEur',
+          'dailyStartEquityEur',
+          'dailyAnchorDate',
+          'drawdownHalted',
+          'totalScans',
+          'lastScanAtIso',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid',
+          'active',
+          'customRulesEnabled',
+          'tradingStyle',
+          'scalpAggressiveness',
+          'initialCapitalEur',
+          'riskPerTradePct',
+          'maxOpenPositions',
+          'minConfluence',
+          'minRR',
+          'dailyDrawdownLimitPct',
+          'marketFilter',
+          'timeframeFilter',
+          'targetSymbol',
+          'selectedSymbols',
+          'cashBalanceEur',
+          'peakEquityEur',
+          'dailyStartEquityEur',
+          'dailyAnchorDate',
+          'drawdownHalted',
+          'totalScans',
+          'lastScanAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        data.active is bool &&
+        (!('customRulesEnabled' in data) || data.customRulesEnabled is bool) &&
+        (!('tradingStyle' in data) || isValidBotTradingStyle(data.tradingStyle)) &&
+        (!('scalpAggressiveness' in data) || (data.scalpAggressiveness is string && data.scalpAggressiveness in ['BALANCED', 'AGGRESSIVE', 'ULTRA'])) &&
+        (!('targetSymbol' in data) || (data.targetSymbol is string && data.targetSymbol.size() >= 2 && data.targetSymbol.size() <= 20)) &&
+        (!('selectedSymbols' in data) || (
+          data.selectedSymbols is list &&
+          data.selectedSymbols.size() <= 30 &&
+          (data.selectedSymbols.size() == 0 || data.selectedSymbols[0] is string)
+        )) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        data.initialCapitalEur is number && data.initialCapitalEur >= 1 && data.initialCapitalEur <= 1000000 &&
+        data.riskPerTradePct is number && data.riskPerTradePct >= 0.5 && data.riskPerTradePct <= 25 &&
+        data.maxOpenPositions is number && data.maxOpenPositions >= 1 && data.maxOpenPositions <= 10 &&
+        data.minConfluence is number && data.minConfluence >= 1 && data.minConfluence <= 5 &&
+        data.minRR is number && data.minRR >= 1 && data.minRR <= 10 &&
+        data.dailyDrawdownLimitPct is number && data.dailyDrawdownLimitPct >= 5 && data.dailyDrawdownLimitPct <= 90 &&
+        (data.marketFilter == 'Tutti' || isValidMarket(data.marketFilter)) &&
+        (data.timeframeFilter == 'Tutti' || isValidTimeframe(data.timeframeFilter)) &&
+        data.cashBalanceEur is number && data.cashBalanceEur >= 0 &&
+        data.peakEquityEur is number && data.peakEquityEur >= 0 &&
+        data.dailyStartEquityEur is number && data.dailyStartEquityEur >= 0 &&
+        data.dailyAnchorDate is string && data.dailyAnchorDate.size() >= 8 && data.dailyAnchorDate.size() <= 20 &&
+        data.drawdownHalted is bool &&
+        data.totalScans is number && data.totalScans >= 0 &&
+        data.lastScanAtIso is string && data.lastScanAtIso.size() <= 40 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerBotTrade(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'symbol',
+          'name',
+          'market',
+          'timeframe',
+          'direction',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'takeProfit',
+          'lots',
+          'riskEur',
+          'plannedRR',
+          'pips',
+          'pnlEur',
+          'status',
+          'confluenceScore',
+          'rationale',
+          'openedAtIso',
+          'closedAtIso',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid',
+          'symbol',
+          'name',
+          'market',
+          'timeframe',
+          'direction',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'takeProfit',
+          'lots',
+          'riskEur',
+          'plannedRR',
+          'pips',
+          'pnlEur',
+          'status',
+          'confluenceScore',
+          'rationale',
+          'tradingStyle',
+          'openedAtIso',
+          'closedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        data.symbol is string && data.symbol.size() >= 2 && data.symbol.size() <= 20 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isValidMarket(data.market) &&
+        isValidTimeframe(data.timeframe) &&
+        data.direction is string && data.direction in ['Rialzista', 'Ribassista'] &&
+        data.entryPrice is number && data.entryPrice > 0 &&
+        data.exitPrice is number && data.exitPrice >= 0 &&
+        data.stopLoss is number && data.stopLoss > 0 &&
+        data.takeProfit is number && data.takeProfit > 0 &&
+        data.lots is number && data.lots > 0 &&
+        data.riskEur is number && data.riskEur > 0 &&
+        data.plannedRR is number && data.plannedRR >= 0 &&
+        data.pips is number &&
+        data.pnlEur is number &&
+        data.status is string && data.status in ['OPEN', 'TP_HIT', 'SL_HIT', 'CLOSED_MANUAL'] &&
+        data.confluenceScore is number && data.confluenceScore >= 0 && data.confluenceScore <= 5 &&
+        data.rationale is string && data.rationale.size() <= 400 &&
+        (!('tradingStyle' in data) || isValidBotTradingStyle(data.tradingStyle)) &&
+        data.openedAtIso is string && data.openedAtIso.size() >= 8 && data.openedAtIso.size() <= 40 &&
+        data.closedAtIso is string && data.closedAtIso.size() <= 40 &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWaitlistSubscriber(data) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'email',
+          'preferredMarket',
+          'experienceLevel',
+          'queueNumber',
+          'referralCode',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'name',
+          'email',
+          'preferredMarket',
+          'experienceLevel',
+          'queueNumber',
+          'referralCode',
+          'referredByCode',
+          'status',
+          'notes',
+          'interestedCategories',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        (data.preferredMarket in ['Tutti', 'Forex', 'Metalli', 'Materie Prime', 'Crypto', 'Azioni']) &&
+        isValidExperience(data.experienceLevel) &&
+        data.queueNumber is number && data.queueNumber >= 1 &&
+        data.referralCode is string && data.referralCode.size() >= 6 && data.referralCode.size() <= 32 &&
+        (!('referredByCode' in data) || (
+          data.referredByCode is string &&
+          data.referredByCode.size() >= 4 &&
+          data.referredByCode.size() <= 32 &&
+          data.referredByCode.matches('^[a-zA-Z0-9_\\-]+$')
+        )) &&
+        data.status is string && data.status in ['in_attesa', 'invitato', 'attivo'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+        (!('interestedCategories' in data) || (
+          data.interestedCategories is list &&
+          data.interestedCategories.size() <= 5 &&
+          (data.interestedCategories.size() == 0 || data.interestedCategories[0] is string) &&
+          data.interestedCategories.hasOnly(['Forex', 'Metalli', 'Materie Prime', 'Crypto', 'Azioni'])
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReferralEvent(data) {
+      return data.keys().hasAll([
+          'id',
+          'referrerCode',
+          'inviteeLabel',
+          'channel',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'referrerCode',
+          'inviteeLabel',
+          'channel',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id.size() >= 4 && data.id.size() <= 80 &&
+        data.referrerCode is string &&
+        data.referrerCode.size() >= 4 &&
+        data.referrerCode.size() <= 32 &&
+        data.referrerCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.inviteeLabel is string &&
+        data.inviteeLabel.size() >= 2 &&
+        data.inviteeLabel.size() <= 60 &&
+        data.channel is string &&
+        data.channel in ['waitlist', 'account'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLaunchConfig(data) {
+      return data.keys().hasAll([
+          'id',
+          'fullLaunch',
+          'unlockedSections',
+          'unlockedMarkets',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'fullLaunch',
+          'unlockedSections',
+          'unlockedMarkets',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == 'launch' &&
+        data.fullLaunch is bool &&
+        data.unlockedSections is list &&
+        data.unlockedSections.size() <= 7 &&
+        (data.unlockedSections.size() == 0 || data.unlockedSections[0] is string) &&
+        data.unlockedSections.hasOnly(['analisi', 'calcolatore', 'strategia', 'journal', 'social', 'academy', 'broker']) &&
+        data.unlockedMarkets is list &&
+        data.unlockedMarkets.size() <= 5 &&
+        (data.unlockedMarkets.size() == 0 || data.unlockedMarkets[0] is string) &&
+        data.unlockedMarkets.hasOnly(['Forex', 'Metalli', 'Materie Prime', 'Crypto', 'Azioni']) &&
+        data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicSiteConfig(data) {
+      return data.keys().hasAll([
+          'id',
+          'telegramHandle',
+          'telegramUrl',
+          'instagramHandle',
+          'instagramUrl',
+          'signalRoomTagline',
+          'partnerId',
+          'partnerCategoryTitle',
+          'partnerName',
+          'partnerMinDepositLabel',
+          'partnerPlatforms',
+          'partnerRegulationNote',
+          'partnerHighlights',
+          'partnerUrl',
+          'partnerCtaLabel',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'telegramHandle',
+          'telegramUrl',
+          'instagramHandle',
+          'instagramUrl',
+          'signalRoomTagline',
+          'partnerId',
+          'partnerCategoryTitle',
+          'partnerName',
+          'partnerMinDepositLabel',
+          'partnerPlatforms',
+          'partnerRegulationNote',
+          'partnerHighlights',
+          'partnerUrl',
+          'partnerCtaLabel',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == 'public_site' &&
+        data.telegramHandle is string && data.telegramHandle.size() <= 80 &&
+        data.telegramUrl is string && data.telegramUrl.size() <= 300 &&
+        data.instagramHandle is string && data.instagramHandle.size() <= 80 &&
+        data.instagramUrl is string && data.instagramUrl.size() <= 300 &&
+        data.signalRoomTagline is string && data.signalRoomTagline.size() <= 240 &&
+        isValidId(data.partnerId) && data.partnerId.size() >= 2 && data.partnerId.size() <= 64 &&
+        data.partnerCategoryTitle is string && data.partnerCategoryTitle.size() <= 140 &&
+        data.partnerName is string && data.partnerName.size() >= 2 && data.partnerName.size() <= 120 &&
+        data.partnerMinDepositLabel is string && data.partnerMinDepositLabel.size() <= 140 &&
+        data.partnerPlatforms is string && data.partnerPlatforms.size() <= 180 &&
+        data.partnerRegulationNote is string && data.partnerRegulationNote.size() <= 220 &&
+        data.partnerHighlights is list &&
+        data.partnerHighlights.size() <= 8 &&
+        (data.partnerHighlights.size() == 0 || data.partnerHighlights[0] is string) &&
+        data.partnerUrl is string && data.partnerUrl.size() <= 300 &&
+        data.partnerCtaLabel is string && data.partnerCtaLabel.size() <= 100 &&
+        data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMt5BridgeDoc(data) {
+      return data.keys().hasAll([
+          'id',
+          'tokenHash',
+          'enabled',
+          'mode',
+          'lotMultiplier',
+          'minBrokerLots',
+          'symbolSuffix',
+          'symbolAliases',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'tokenHash',
+          'tokenPreviewLast4',
+          'tokenUpdatedAtMs',
+          'tokenRevoked',
+          'enabled',
+          'mode',
+          'lotMultiplier',
+          'minBrokerLots',
+          'symbolSuffix',
+          'symbolAliases',
+          'executionMode',
+          'liveSafetyConfirmed',
+          'killSwitchActive',
+          'maxRiskPerTradePct',
+          'maxDailyLossPct',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == 'mt5_bridge' &&
+        data.tokenHash is string &&
+        (data.tokenHash.size() == 0 || (data.tokenHash.size() == 64 && data.tokenHash.matches('^[a-fA-F0-9]{64}$'))) &&
+        (!('tokenPreviewLast4' in data) || (data.tokenPreviewLast4 is string && data.tokenPreviewLast4.size() <= 8)) &&
+        (!('tokenUpdatedAtMs' in data) || (data.tokenUpdatedAtMs is number && data.tokenUpdatedAtMs >= 0)) &&
+        (!('tokenRevoked' in data) || data.tokenRevoked is bool) &&
+        data.enabled is bool &&
+        data.mode is string &&
+        data.mode in ['ea_bridge', 'metaapi', 'capital_demo'] &&
+        data.lotMultiplier is number && data.lotMultiplier >= 0.1 && data.lotMultiplier <= 100 &&
+        data.minBrokerLots is number && data.minBrokerLots >= 0.001 && data.minBrokerLots <= 1 &&
+        data.symbolSuffix is string && data.symbolSuffix.size() <= 12 &&
+        data.symbolAliases is map && data.symbolAliases.size() <= 30 &&
+        (!('executionMode' in data) || (data.executionMode is string && data.executionMode in ['demo', 'live'])) &&
+        (!('liveSafetyConfirmed' in data) || data.liveSafetyConfirmed is bool) &&
+        (!('killSwitchActive' in data) || data.killSwitchActive is bool) &&
+        (!('maxRiskPerTradePct' in data) || (data.maxRiskPerTradePct is number && data.maxRiskPerTradePct >= 0.1 && data.maxRiskPerTradePct <= 10)) &&
+        (!('maxDailyLossPct' in data) || (data.maxDailyLossPct is number && data.maxDailyLossPct >= 0.5 && data.maxDailyLossPct <= 50)) &&
+        data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScoreTier(val) {
+      return val is string && val in ['Novizio Demo', 'Disciplinato', 'Stratega', 'Master Analista'];
+    }
+
+    function isValidSocialTraderProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'experienceLevel',
+          'preferredMarket',
+          'bio',
+          'demoCapitalEur',
+          'tradingScore',
+          'scoreTier',
+          'winRatePct',
+          'totalTrades',
+          'closedTrades',
+          'netPnlEur',
+          'roiPct',
+          'avgRR',
+          'disciplinePct',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'experienceLevel',
+          'preferredMarket',
+          'bio',
+          'photoUrl',
+          'demoCapitalEur',
+          'tradingScore',
+          'scoreTier',
+          'winRatePct',
+          'totalTrades',
+          'closedTrades',
+          'netPnlEur',
+          'roiPct',
+          'avgRR',
+          'disciplinePct',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+        isValidExperience(data.experienceLevel) &&
+        isValidMarket(data.preferredMarket) &&
+        data.bio is string && data.bio.size() <= 220 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 65000)) &&
+        data.demoCapitalEur is number && data.demoCapitalEur >= 10 && data.demoCapitalEur <= 10000000 &&
+        data.tradingScore is number && data.tradingScore >= 0 && data.tradingScore <= 1000 &&
+        isValidScoreTier(data.scoreTier) &&
+        data.winRatePct is number && data.winRatePct >= 0 && data.winRatePct <= 100 &&
+        data.totalTrades is number && data.totalTrades >= 0 && data.totalTrades <= 100000 &&
+        data.closedTrades is number && data.closedTrades >= 0 && data.closedTrades <= 100000 &&
+        data.netPnlEur is number && data.netPnlEur >= -10000000 && data.netPnlEur <= 100000000 &&
+        data.roiPct is number && data.roiPct >= -10000 && data.roiPct <= 100000 &&
+        data.avgRR is number && data.avgRR >= -100 && data.avgRR <= 100 &&
+        data.disciplinePct is number && data.disciplinePct >= 0 && data.disciplinePct <= 100 &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSocialTradePost(data) {
+      return data.keys().hasAll([
+          'id',
+          'authorUid',
+          'authorName',
+          'authorScore',
+          'authorTier',
+          'sourceEntryId',
+          'symbol',
+          'market',
+          'timeframe',
+          'direction',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'takeProfit',
+          'sizeUnits',
+          'pips',
+          'pnlEur',
+          'rrAchieved',
+          'outcome',
+          'emotion',
+          'rationale',
+          'tradeDateIso',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'authorUid',
+          'authorName',
+          'authorPhotoUrl',
+          'authorScore',
+          'authorTier',
+          'sourceEntryId',
+          'symbol',
+          'market',
+          'timeframe',
+          'direction',
+          'entryPrice',
+          'exitPrice',
+          'stopLoss',
+          'takeProfit',
+          'sizeUnits',
+          'pips',
+          'pnlEur',
+          'rrAchieved',
+          'outcome',
+          'emotion',
+          'rationale',
+          'tradeDateIso',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.authorUid) &&
+        data.authorUid == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+        (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 65000)) &&
+        data.authorScore is number && data.authorScore >= 0 && data.authorScore <= 1000 &&
+        isValidScoreTier(data.authorTier) &&
+        data.sourceEntryId is string && data.sourceEntryId.size() <= 120 &&
+        data.symbol is string && data.symbol.size() >= 2 && data.symbol.size() <= 20 &&
+        isValidMarket(data.market) &&
+        isValidTimeframe(data.timeframe) &&
+        data.direction is string && data.direction in ['Rialzista', 'Ribassista'] &&
+        data.entryPrice is number && data.entryPrice > 0 &&
+        data.exitPrice is number && data.exitPrice >= 0 &&
+        data.stopLoss is number && data.stopLoss >= 0 &&
+        data.takeProfit is number && data.takeProfit >= 0 &&
+        data.sizeUnits is number && data.sizeUnits > 0 &&
+        data.pips is number &&
+        data.pnlEur is number &&
+        data.rrAchieved is number &&
+        data.outcome is string && data.outcome in ['Profitto', 'Perdita', 'In corso'] &&
+        data.emotion is string && data.emotion in ['Disciplinato', 'Paziente', 'Ansioso', 'FOMO', 'Avventato'] &&
+        data.rationale is string && data.rationale.size() <= 500 &&
+        data.tradeDateIso is string && data.tradeDateIso.size() >= 8 && data.tradeDateIso.size() <= 20 &&
+        data.visibility is string && data.visibility in ['public', 'private'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSocialFollow(data) {
+      return data.keys().hasAll([
+          'id',
+          'followerUid',
+          'targetUid',
+          'isActive',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'followerUid',
+          'targetUid',
+          'isActive',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.followerUid) &&
+        isValidId(data.targetUid) &&
+        data.followerUid == request.auth.uid &&
+        data.targetUid != data.followerUid &&
+        data.id == data.followerUid + '_' + data.targetUid &&
+        data.isActive is bool &&
+        data.isActive == true &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdminOrViewer());
+      allow list: if isAdminOrViewer();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'experienceLevel',
+          'preferredMarket',
+          'acceptedEducationalTerms',
+          'photoUrl',
+          'bio',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'contact' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId) &&
+          docId == 'contact' &&
+          isOwner(userId) &&
+          isValidPrivateContact(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) &&
+          docId == 'contact' &&
+          isOwner(userId) &&
+          isValidPrivateContact(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /strategies/{strategyId} {
+        allow get: if isValidId(userId) && isValidId(strategyId) && (isOwner(userId) || isAdminOrViewer());
+        allow list: if isAdminOrViewer() || (isOwner(userId) && resource.data.uid == request.auth.uid);
+        allow create: if isValidId(userId) &&
+          isValidId(strategyId) &&
+          isOwner(userId) &&
+          isValidUserStrategy(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) &&
+          isValidId(strategyId) &&
+          isOwner(userId) &&
+          isValidUserStrategy(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'market',
+            'timeframe',
+            'entryRule',
+            'confirmationFilter',
+            'invalidationRule',
+            'targetRule',
+            'riskPerTradePct',
+            'maxDailyTrades',
+            'psychologyNote',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(strategyId) && isOwner(userId);
+      }
+
+      match /journal/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdminOrViewer());
+        allow list: if isAdminOrViewer() || (isOwner(userId) && resource.data.uid == request.auth.uid);
+        allow create: if isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidJournalEntry(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidJournalEntry(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'symbol',
+            'market',
+            'timeframe',
+            'direction',
+            'entryPrice',
+            'exitPrice',
+            'stopLoss',
+            'takeProfit',
+            'sizeUnits',
+            'pips',
+            'pnlEur',
+            'rrAchieved',
+            'outcome',
+            'emotion',
+            'notes',
+            'dateIso',
+            'accountId',
+            'accountMode',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      match /accounts/{accountId} {
+        allow get: if isValidId(userId) && isValidId(accountId) && (isOwner(userId) || isAdminOrViewer());
+        allow list: if isAdminOrViewer() || (isOwner(userId) && resource.data.uid == request.auth.uid);
+        allow create: if isValidId(userId) &&
+          isValidId(accountId) &&
+          isOwner(userId) &&
+          isValidTradingAccount(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) &&
+          isValidId(accountId) &&
+          isOwner(userId) &&
+          isValidTradingAccount(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'broker',
+            'mode',
+            'startingBalanceEur',
+            'monthlyTargetPct',
+            'maxDailyDrawdownPct',
+            'maxTotalDrawdownPct',
+            'currency',
+            'notes',
+            'createdAtIso',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(accountId) && isOwner(userId);
+      }
+
+    function isValidAcademyProgressDoc(data) {
+      return data.keys().hasAll(['uid', 'completedLessonIds', 'quizScores', 'lastLessonId', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid',
+          'completedLessonIds',
+          'quizScores',
+          'lastLessonId',
+          'visualQuizBestPct',
+          'missedQuestionIds',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.completedLessonIds is list &&
+        data.completedLessonIds.size() <= 100 &&
+        data.quizScores is map &&
+        data.quizScores.size() <= 30 &&
+        data.lastLessonId is string &&
+        data.lastLessonId.size() <= 64 &&
+        (!('visualQuizBestPct' in data) || (data.visualQuizBestPct is number && data.visualQuizBestPct >= 0 && data.visualQuizBestPct <= 100)) &&
+        (!('missedQuestionIds' in data) || (data.missedQuestionIds is list && data.missedQuestionIds.size() <= 100)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTradingPlanDoc(data) {
+      return data.keys().hasAll([
+          'uid',
+          'maxRiskPct',
+          'maxDailyTrades',
+          'maxConsecutiveLosses',
+          'minRR',
+          'allowedSession',
+          'requireStopLoss',
+          'rulesNote',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'maxRiskPct',
+          'maxDailyTrades',
+          'maxConsecutiveLosses',
+          'minRR',
+          'allowedSession',
+          'preferredMarkets',
+          'requireStopLoss',
+          'rulesNote',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.maxRiskPct is number && data.maxRiskPct >= 0.25 && data.maxRiskPct <= 10 &&
+        data.maxDailyTrades is number && data.maxDailyTrades >= 1 && data.maxDailyTrades <= 20 &&
+        data.maxConsecutiveLosses is number && data.maxConsecutiveLosses >= 1 && data.maxConsecutiveLosses <= 10 &&
+        data.minRR is number && data.minRR >= 0.5 && data.minRR <= 10 &&
+        data.allowedSession is string && data.allowedSession in ['Tutte', 'Londra', 'New York', 'Overlap Londra/NY', 'Asia'] &&
+        (!('preferredMarkets' in data) || (data.preferredMarkets is list && data.preferredMarkets.size() <= 6)) &&
+        data.requireStopLoss is bool &&
+        data.rulesNote is string && data.rulesNote.size() <= 800 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPriceAlertsDoc(data) {
+      return data.keys().hasAll(['uid', 'alerts', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'alerts', 'favorites', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.alerts is list &&
+        data.alerts.size() <= 30 &&
+        (!('favorites' in data) || (data.favorites is list && data.favorites.size() <= 40)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReferralPrefDoc(data) {
+      return data.keys().hasAll(['uid', 'referralCode', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'referralCode', 'referredByCode', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.referralCode is string &&
+        data.referralCode.size() >= 4 &&
+        data.referralCode.size() <= 32 &&
+        data.referralCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        (!('referredByCode' in data) || (
+          data.referredByCode is string &&
+          data.referredByCode.size() >= 4 &&
+          data.referredByCode.size() <= 32 &&
+          data.referredByCode.matches('^[a-zA-Z0-9_\\-]+$')
+        )) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJourneyProgressDoc(data) {
+      return data.keys().hasAll(['uid', 'completedSteps', 'dismissedBanner', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'completedSteps', 'dismissedBanner', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.completedSteps is list &&
+        data.completedSteps.size() <= 5 &&
+        (data.completedSteps.size() == 0 || data.completedSteps[0] is string) &&
+        data.completedSteps.hasOnly(['profile', 'academy', 'practice', 'referral', 'operate']) &&
+        data.dismissedBanner is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPuPrimeSetup(data, userId, setupId) {
+      return data.keys().hasAll(['id', 'uid', 'configJson', 'paperStateJson', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'configJson', 'paperStateJson', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == setupId &&
+        data.id == 'default' &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.configJson is string &&
+        data.configJson.size() >= 2 &&
+        data.configJson.size() <= 24000 &&
+        data.paperStateJson is string &&
+        data.paperStateJson.size() >= 2 &&
+        data.paperStateJson.size() <= 90000 &&
+        data.updatedAt is timestamp;
+    }
+
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId) && prefId in ['checklist', 'academy_progress', 'trading_plan', 'price_alerts', 'referral', 'journey_progress'] && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId) &&
+          isOwner(userId) &&
+          incoming().updatedAt == request.time &&
+          (
+            (prefId == 'checklist' && isValidChecklistState(incoming())) ||
+            (prefId == 'academy_progress' && isValidAcademyProgressDoc(incoming())) ||
+            (prefId == 'trading_plan' && isValidTradingPlanDoc(incoming())) ||
+            (prefId == 'price_alerts' && isValidPriceAlertsDoc(incoming())) ||
+            (prefId == 'referral' && isValidReferralPrefDoc(incoming())) ||
+            (prefId == 'journey_progress' && isValidJourneyProgressDoc(incoming()))
+          );
+        allow update: if isValidId(userId) &&
+          isOwner(userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              prefId == 'checklist' &&
+              isValidChecklistState(incoming()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'chk1',
+                'chk2',
+                'chk3',
+                'chk4',
+                'chk5',
+                'chk6',
+                'updatedAt'
+              ])
+            ) ||
+            (
+              prefId == 'academy_progress' &&
+              isValidAcademyProgressDoc(incoming())
+            ) ||
+            (
+              prefId == 'trading_plan' &&
+              isValidTradingPlanDoc(incoming())
+            ) ||
+            (
+              prefId == 'price_alerts' &&
+              isValidPriceAlertsDoc(incoming())
+            ) ||
+            (
+              prefId == 'referral' &&
+              isValidReferralPrefDoc(incoming())
+            ) ||
+            (
+              prefId == 'journey_progress' &&
+              isValidJourneyProgressDoc(incoming()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'completedSteps',
+                'dismissedBanner',
+                'updatedAt'
+              ])
+            )
+          );
+        allow delete: if false;
+      }
+
+      match /bots/{botId} {
+        allow get: if isValidId(userId) && isValidId(botId) && botId in ['primary', 'gold_xauusd'] && (isAdmin() || (isOwner(userId) && isDelegatedViewer()));
+        allow list: if isAdmin() || (isOwner(userId) && isDelegatedViewer());
+        allow create: if isValidId(userId) &&
+          isValidId(botId) &&
+          botId in ['primary', 'gold_xauusd'] &&
+          isOwner(userId) &&
+          isAdminOrViewer() &&
+          isValidOwnerBotState(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) &&
+          isValidId(botId) &&
+          botId in ['primary', 'gold_xauusd'] &&
+          isOwner(userId) &&
+          isAdminOrViewer() &&
+          isValidOwnerBotState(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isOwner(userId) && isAdminOrViewer();
+
+        match /trades/{tradeId} {
+          allow get: if isValidId(userId) && isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isValidId(tradeId) && (isAdmin() || (isOwner(userId) && isDelegatedViewer()));
+          allow list: if isValidId(userId) && isValidId(botId) && botId in ['primary', 'gold_xauusd'] && (isAdmin() || (isOwner(userId) && isDelegatedViewer()));
+          allow create: if isValidId(userId) &&
+            isValidId(botId) &&
+            botId in ['primary', 'gold_xauusd'] &&
+            isValidId(tradeId) &&
+            isOwner(userId) &&
+            isAdminOrViewer() &&
+            isValidOwnerBotTrade(incoming()) &&
+            incoming().updatedAt == request.time &&
+            (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+          allow update: if isValidId(userId) &&
+            isValidId(botId) &&
+            botId in ['primary', 'gold_xauusd'] &&
+            isValidId(tradeId) &&
+            isOwner(userId) &&
+            isAdminOrViewer() &&
+            isValidOwnerBotTrade(incoming()) &&
+            incoming().updatedAt == request.time;
+          allow delete: if isValidId(userId) && isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isValidId(tradeId) && isOwner(userId) && isAdminOrViewer();
+        }
+      }
+
+      match /puprime_setup/{setupId} {
+        allow get: if isValidId(userId) && setupId == 'default' && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isValidId(userId) &&
+          setupId == 'default' &&
+          isOwner(userId) &&
+          isValidUserPuPrimeSetup(incoming(), userId, setupId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) &&
+          setupId == 'default' &&
+          isOwner(userId) &&
+          isValidUserPuPrimeSetup(incoming(), userId, setupId) &&
+          incoming().id == existing().id &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['configJson', 'paperStateJson', 'updatedAt']);
+        allow delete: if isValidId(userId) && setupId == 'default' && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /delegated_viewers/{delegateId} {
+      allow get: if isValidId(delegateId) && (
+        isAdmin() ||
+        (isVerifiedUser() && request.auth.token.email is string && encodeEmailKey(request.auth.token.email) == delegateId)
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(delegateId) &&
+        isAdmin() &&
+        isValidDelegatedViewer(incoming(), delegateId) &&
+        incoming().addedBy == request.auth.token.email.lower() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(delegateId) &&
+        isAdmin() &&
+        isValidDelegatedViewer(incoming(), delegateId) &&
+        incoming().id == existing().id &&
+        incoming().email == existing().email &&
+        incoming().addedBy == existing().addedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'active', 'updatedAt']);
+      allow delete: if isValidId(delegateId) && isAdmin();
+    }
+
+    match /tracking_events/{eventId} {
+      allow get: if isValidId(eventId) && isAdminOrViewer();
+      allow list: if isAdminOrViewer();
+      allow create: if isValidId(eventId) &&
+        isValidTrackingEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /owner_bot/{botId} {
+      allow get: if isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(botId) &&
+        botId in ['primary', 'gold_xauusd'] &&
+        isAdmin() &&
+        isValidOwnerBotState(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(botId) &&
+        botId in ['primary', 'gold_xauusd'] &&
+        isAdmin() &&
+        isValidOwnerBotState(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isAdmin();
+
+      match /trades/{tradeId} {
+        allow get: if isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isValidId(tradeId) && isAdmin();
+        allow list: if isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isAdmin();
+        allow create: if isValidId(botId) &&
+          botId in ['primary', 'gold_xauusd'] &&
+          isValidId(tradeId) &&
+          isAdmin() &&
+          isValidOwnerBotTrade(incoming()) &&
+          incoming().updatedAt == request.time &&
+          (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+        allow update: if isValidId(botId) &&
+          botId in ['primary', 'gold_xauusd'] &&
+          isValidId(tradeId) &&
+          isAdmin() &&
+          isValidOwnerBotTrade(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow delete: if isValidId(botId) && botId in ['primary', 'gold_xauusd'] && isValidId(tradeId) && isAdmin();
+      }
+    }
+
+    match /public_preview_bot/{botId} {
+      allow get: if isValidId(botId) && botId == 'live';
+      allow list: if isAdmin();
+      allow create: if isValidId(botId) &&
+        botId == 'live' &&
+        isAdmin() &&
+        isValidOwnerBotState(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(botId) &&
+        botId == 'live' &&
+        isAdmin() &&
+        isValidOwnerBotState(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(botId) && botId == 'live' && isAdmin();
+
+      match /trades/{tradeId} {
+        allow get: if isValidId(botId) && botId == 'live' && isValidId(tradeId);
+        allow list: if isValidId(botId) &&
+          botId == 'live' &&
+          resource.data.status in ['OPEN', 'TP_HIT', 'SL_HIT', 'CLOSED_MANUAL'];
+        allow create: if isValidId(botId) &&
+          botId == 'live' &&
+          isValidId(tradeId) &&
+          isAdmin() &&
+          isValidOwnerBotTrade(incoming()) &&
+          incoming().updatedAt == request.time &&
+          (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+        allow update: if isValidId(botId) &&
+          botId == 'live' &&
+          isValidId(tradeId) &&
+          isAdmin() &&
+          isValidOwnerBotTrade(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow delete: if isValidId(botId) && botId == 'live' && isValidId(tradeId) && isAdmin();
+      }
+    }
+
+    match /waitlist/{subscriberId} {
+      allow get: if isValidId(subscriberId) && (isAdminOrViewer() || (isSignedIn() && request.auth.token.email is string && resource.data.email == request.auth.token.email));
+      allow list: if isAdminOrViewer();
+      allow create: if isValidId(subscriberId) &&
+        subscriberId == incoming().id &&
+        isValidWaitlistSubscriber(incoming()) &&
+        incoming().status == 'in_attesa' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(subscriberId) &&
+        isAdmin() &&
+        isValidWaitlistSubscriber(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'notes',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    match /referral_events/{eventId} {
+      allow get: if isValidId(eventId) && (
+        isAdminOrViewer() ||
+        (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)/preferences/referral) &&
+          resource.data.referrerCode == get(/databases/$(database)/documents/users/$(request.auth.uid)/preferences/referral).data.referralCode
+        )
+      );
+      allow list: if isAdminOrViewer() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)/preferences/referral) &&
+        resource.data.referrerCode == get(/databases/$(database)/documents/users/$(request.auth.uid)/preferences/referral).data.referralCode
+      );
+      allow create: if isValidId(eventId) &&
+        eventId == incoming().id &&
+        isValidReferralEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && configId in ['launch', 'mt5_bridge', 'public_site'];
+      allow list: if isAdmin();
+      allow create: if isValidId(configId) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time &&
+        (
+          (configId == 'launch' && isValidLaunchConfig(incoming())) ||
+          (configId == 'mt5_bridge' && isValidMt5BridgeDoc(incoming())) ||
+          (configId == 'public_site' && isValidPublicSiteConfig(incoming()))
+        );
+      allow update: if isValidId(configId) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            configId == 'launch' &&
+            isValidLaunchConfig(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullLaunch',
+              'unlockedSections',
+              'unlockedMarkets',
+              'updatedBy',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            configId == 'mt5_bridge' &&
+            isValidMt5BridgeDoc(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'tokenHash',
+              'tokenPreviewLast4',
+              'tokenUpdatedAtMs',
+              'tokenRevoked',
+              'enabled',
+              'mode',
+              'lotMultiplier',
+              'minBrokerLots',
+              'symbolSuffix',
+              'symbolAliases',
+              'executionMode',
+              'liveSafetyConfirmed',
+              'killSwitchActive',
+              'maxRiskPerTradePct',
+              'maxDailyLossPct',
+              'updatedBy',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            configId == 'public_site' &&
+            isValidPublicSiteConfig(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'telegramHandle',
+              'telegramUrl',
+              'instagramHandle',
+              'instagramUrl',
+              'signalRoomTagline',
+              'partnerId',
+              'partnerCategoryTitle',
+              'partnerName',
+              'partnerMinDepositLabel',
+              'partnerPlatforms',
+              'partnerRegulationNote',
+              'partnerHighlights',
+              'partnerUrl',
+              'partnerCtaLabel',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /social_traders/{uid} {
+      allow get: if isValidId(uid) && (resource.data.isPublic == true || isOwner(uid) || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isValidId(uid) &&
+        isOwner(uid) &&
+        isValidSocialTraderProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) &&
+        isOwner(uid) &&
+        isValidSocialTraderProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'experienceLevel',
+          'preferredMarket',
+          'bio',
+          'photoUrl',
+          'demoCapitalEur',
+          'tradingScore',
+          'scoreTier',
+          'winRatePct',
+          'totalTrades',
+          'closedTrades',
+          'netPnlEur',
+          'roiPct',
+          'avgRR',
+          'disciplinePct',
+          'isPublic',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    match /social_posts/{postId} {
+      allow get: if isValidId(postId) && (resource.data.visibility == 'public' || (isVerifiedUser() && resource.data.authorUid == request.auth.uid) || isAdmin());
+      allow list: if resource.data.visibility == 'public' || (isVerifiedUser() && resource.data.authorUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(postId) &&
+        isVerifiedUser() &&
+        postId == incoming().id &&
+        isValidSocialTradePost(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(postId) &&
+        isVerifiedUser() &&
+        existing().authorUid == request.auth.uid &&
+        isValidSocialTradePost(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName',
+          'authorPhotoUrl',
+          'authorScore',
+          'authorTier',
+          'exitPrice',
+          'stopLoss',
+          'takeProfit',
+          'pips',
+          'pnlEur',
+          'rrAchieved',
+          'outcome',
+          'emotion',
+          'rationale',
+          'visibility',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && ((isVerifiedUser() && existing().authorUid == request.auth.uid) || isAdmin());
+    }
+
+    match /social_follows/{followId} {
+      allow get: if isValidId(followId) && (isSignedIn() && resource.data.isActive == true);
+      allow list: if isSignedIn() && resource.data.isActive == true;
+      allow create: if isValidId(followId) &&
+        isVerifiedUser() &&
+        isValidSocialFollow(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(followId) && ((isVerifiedUser() && existing().followerUid == request.auth.uid) || isAdmin());
+    }
+
+    function isValidSocialCommunityPost(data) {
+      return data.keys().hasAll([
+          'id',
+          'authorUid',
+          'authorName',
+          'authorPhotoUrl',
+          'authorScore',
+          'authorTier',
+          'topic',
+          'symbolTag',
+          'content',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'authorUid',
+          'authorName',
+          'authorPhotoUrl',
+          'authorScore',
+          'authorTier',
+          'topic',
+          'symbolTag',
+          'content',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.authorUid) &&
+        data.authorUid == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+        data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 65000 &&
+        data.authorScore is number && data.authorScore >= 0 && data.authorScore <= 1000 &&
+        isValidScoreTier(data.authorTier) &&
+        data.topic is string && data.topic in ['Analisi', 'Idea Demo', 'Psicologia', 'Domanda'] &&
+        data.symbolTag is string && data.symbolTag.size() <= 20 &&
+        data.content is string && data.content.size() >= 2 && data.content.size() <= 600 &&
+        data.visibility is string && data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSocialPostComment(data) {
+      return data.keys().hasAll([
+          'id',
+          'parentType',
+          'parentId',
+          'authorUid',
+          'authorName',
+          'authorPhotoUrl',
+          'authorScore',
+          'text',
+          'visibility',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'parentType',
+          'parentId',
+          'authorUid',
+          'authorName',
+          'authorPhotoUrl',
+          'authorScore',
+          'text',
+          'visibility',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.parentType is string && data.parentType in ['trade', 'community'] &&
+        isValidId(data.parentId) &&
+        isValidId(data.authorUid) &&
+        data.authorUid == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+        data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 65000 &&
+        data.authorScore is number && data.authorScore >= 0 && data.authorScore <= 1000 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 360 &&
+        data.visibility is string && data.visibility == 'public' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSocialChatThread(data, chatId) {
+      return data.keys().hasAll([
+          'id',
+          'participants',
+          'participantAUid',
+          'participantBUid',
+          'participantAName',
+          'participantBName',
+          'participantAPhoto',
+          'participantBPhoto',
+          'lastMessageText',
+          'lastSenderUid',
+          'lastMessageAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'participants',
+          'participantAUid',
+          'participantBUid',
+          'participantAName',
+          'participantBName',
+          'participantAPhoto',
+          'participantBPhoto',
+          'lastMessageText',
+          'lastSenderUid',
+          'lastMessageAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == chatId &&
+        isValidId(data.participantAUid) &&
+        isValidId(data.participantBUid) &&
+        data.participantAUid < data.participantBUid &&
+        data.id == data.participantAUid + '_' + data.participantBUid &&
+        data.participants is list &&
+        data.participants.size() == 2 &&
+        data.participants[0] == data.participantAUid &&
+        data.participants[1] == data.participantBUid &&
+        data.participantAName is string && data.participantAName.size() >= 2 && data.participantAName.size() <= 60 &&
+        data.participantBName is string && data.participantBName.size() >= 2 && data.participantBName.size() <= 60 &&
+        data.participantAPhoto is string && data.participantAPhoto.size() <= 65000 &&
+        data.participantBPhoto is string && data.participantBPhoto.size() <= 65000 &&
+        data.lastMessageText is string && data.lastMessageText.size() <= 240 &&
+        data.lastSenderUid is string && data.lastSenderUid.size() <= 128 &&
+        data.lastMessageAtIso is string && data.lastMessageAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSocialChatMessage(data, chatId) {
+      return data.keys().hasAll([
+          'id',
+          'chatId',
+          'participants',
+          'senderUid',
+          'senderName',
+          'text',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'chatId',
+          'participants',
+          'senderUid',
+          'senderName',
+          'text',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.chatId) &&
+        data.chatId == chatId &&
+        data.participants is list &&
+        data.participants.size() == 2 &&
+        data.participants[0] is string &&
+        data.participants[1] is string &&
+        data.participants[0] < data.participants[1] &&
+        data.chatId == data.participants[0] + '_' + data.participants[1] &&
+        isValidId(data.senderUid) &&
+        data.senderUid == request.auth.uid &&
+        request.auth.uid in data.participants &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 60 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.createdAt is timestamp;
+    }
+
+    match /social_community_posts/{postId} {
+      allow get: if isValidId(postId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isValidId(postId) &&
+        isVerifiedUser() &&
+        postId == incoming().id &&
+        isValidSocialCommunityPost(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(postId) &&
+        isVerifiedUser() &&
+        existing().authorUid == request.auth.uid &&
+        isValidSocialCommunityPost(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName',
+          'authorPhotoUrl',
+          'authorScore',
+          'authorTier',
+          'topic',
+          'symbolTag',
+          'content',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && ((isVerifiedUser() && existing().authorUid == request.auth.uid) || isAdmin());
+    }
+
+    match /social_comments/{commentId} {
+      allow get: if isValidId(commentId) && (resource.data.visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isValidId(commentId) &&
+        isVerifiedUser() &&
+        commentId == incoming().id &&
+        isValidSocialPostComment(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(commentId) && ((isVerifiedUser() && existing().authorUid == request.auth.uid) || isAdmin());
+    }
+
+    match /social_chats/{chatId} {
+      allow get: if isValidId(chatId) && isVerifiedUser() && (request.auth.uid in resource.data.participants);
+      allow list: if isVerifiedUser() && (request.auth.uid in resource.data.participants);
+      allow create: if isValidId(chatId) &&
+        isVerifiedUser() &&
+        (request.auth.uid in incoming().participants) &&
+        isValidSocialChatThread(incoming(), chatId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(chatId) &&
+        isVerifiedUser() &&
+        (request.auth.uid in existing().participants) &&
+        isValidSocialChatThread(incoming(), chatId) &&
+        incoming().id == existing().id &&
+        incoming().participants == existing().participants &&
+        incoming().participantAUid == existing().participantAUid &&
+        incoming().participantBUid == existing().participantBUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'participantAName',
+          'participantBName',
+          'participantAPhoto',
+          'participantBPhoto',
+          'lastMessageText',
+          'lastSenderUid',
+          'lastMessageAtIso',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isValidId(chatId) && isValidId(messageId) && isVerifiedUser() && (request.auth.uid in resource.data.participants);
+        allow list: if isValidId(chatId) && isVerifiedUser() && (request.auth.uid in resource.data.participants);
+        allow create: if isValidId(chatId) &&
+          isValidId(messageId) &&
+          isVerifiedUser() &&
+          messageId == incoming().id &&
+          isValidSocialChatMessage(incoming(), chatId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(chatId) && isValidId(messageId) && ((isVerifiedUser() && existing().senderUid == request.auth.uid) || isAdmin());
+      }
+    }
+
+    function isValidBotAccessRequest(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'brokerName',
+          'affiliateCode',
+          'brokerAccountId',
+          'declaredDepositEur',
+          'botVerdict',
+          'botConfidencePct',
+          'botSummary',
+          'botChecks',
+          'status',
+          'reviewedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'brokerName',
+          'affiliateCode',
+          'brokerAccountId',
+          'declaredDepositEur',
+          'screenshotThumb',
+          'botVerdict',
+          'botConfidencePct',
+          'botSummary',
+          'botChecks',
+          'status',
+          'reviewedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.brokerName is string && data.brokerName.size() >= 2 && data.brokerName.size() <= 40 &&
+        data.affiliateCode is string && data.affiliateCode.size() >= 2 && data.affiliateCode.size() <= 32 &&
+        data.brokerAccountId is string && data.brokerAccountId.size() <= 40 &&
+        data.declaredDepositEur is number && data.declaredDepositEur >= 0 && data.declaredDepositEur <= 10000000 &&
+        (!('screenshotThumb' in data) || (data.screenshotThumb is string && data.screenshotThumb.size() <= 65000)) &&
+        data.botVerdict is string && data.botVerdict in ['AUTO_VERIFIED', 'NEEDS_REVIEW', 'REJECTED'] &&
+        data.botConfidencePct is number && data.botConfidencePct >= 0 && data.botConfidencePct <= 100 &&
+        data.botSummary is string && data.botSummary.size() <= 420 &&
+        data.botChecks is map &&
+        data.botChecks.keys().hasAll([
+          'brokerDetected',
+          'accountOpened',
+          'depositConfirmed',
+          'detectedAmount',
+          'detectedCurrency',
+          'detectedAccountRef',
+          'isLikelyFakeOrUnrelated'
+        ]) &&
+        data.botChecks.keys().hasOnly([
+          'brokerDetected',
+          'accountOpened',
+          'depositConfirmed',
+          'detectedAmount',
+          'detectedCurrency',
+          'detectedAccountRef',
+          'isLikelyFakeOrUnrelated'
+        ]) &&
+        data.botChecks.brokerDetected is bool &&
+        data.botChecks.accountOpened is bool &&
+        data.botChecks.depositConfirmed is bool &&
+        data.botChecks.detectedAmount is number && data.botChecks.detectedAmount >= 0 && data.botChecks.detectedAmount <= 10000000 &&
+        data.botChecks.detectedCurrency is string && data.botChecks.detectedCurrency.size() >= 1 && data.botChecks.detectedCurrency.size() <= 8 &&
+        data.botChecks.detectedAccountRef is string && data.botChecks.detectedAccountRef.size() <= 40 &&
+        data.botChecks.isLikelyFakeOrUnrelated is bool &&
+        data.status is string && data.status in ['pending_review', 'verified', 'rejected'] &&
+        data.reviewedBy is string && data.reviewedBy.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function canSelfVerifyBotRequest(data) {
+      return data.status != 'verified' || (
+        data.botVerdict == 'AUTO_VERIFIED' &&
+        data.botChecks.brokerDetected == true &&
+        data.botChecks.accountOpened == true &&
+        data.botChecks.depositConfirmed == true &&
+        data.botChecks.detectedAmount >= 300 &&
+        data.botChecks.isLikelyFakeOrUnrelated == false &&
+        data.botConfidencePct >= 75
+      );
+    }
+
+    match /bot_access_requests/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdminOrViewer());
+      allow list: if isAdminOrViewer();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidBotAccessRequest(incoming(), userId) &&
+        incoming().reviewedBy == '' &&
+        canSelfVerifyBotRequest(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && (
+        (
+          isOwner(userId) &&
+          existing().status != 'verified' &&
+          isValidBotAccessRequest(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().reviewedBy == '' &&
+          canSelfVerifyBotRequest(incoming()) &&
+          incoming().updatedAt == request.time
+        ) || (
+          isAdmin() &&
+          isValidBotAccessRequest(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    function isValidPresenceSection(val) {
+      return val is string && val in [
+        'dashboard',
+        'analisi',
+        'calcolatore',
+        'strategia',
+        'journal',
+        'social',
+        'academy',
+        'broker',
+        'account',
+        'legale',
+        'impostazioni',
+        'waitlist',
+        'bot_preview',
+        'bot',
+        'owner',
+        'referral',
+        'premium'
+      ];
+    }
+
+    function isValidActivePresence(data, sessionId) {
+      return data.keys().hasAll([
+          'sessionId',
+          'visitorId',
+          'userId',
+          'displayName',
+          'isAuthenticated',
+          'section',
+          'deviceType',
+          'language',
+          'startedAt',
+          'lastSeenAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sessionId',
+          'visitorId',
+          'userId',
+          'displayName',
+          'isAuthenticated',
+          'section',
+          'deviceType',
+          'language',
+          'countryCode',
+          'countryName',
+          'city',
+          'region',
+          'sourceChannel',
+          'referrerHost',
+          'utmCampaign',
+          'refCode',
+          'os',
+          'browser',
+          'timezone',
+          'startedAt',
+          'lastSeenAt'
+        ]) &&
+        data.sessionId is string && data.sessionId == sessionId &&
+        data.sessionId.size() >= 8 && data.sessionId.size() <= 64 &&
+        data.sessionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.visitorId is string &&
+        data.visitorId.size() >= 8 && data.visitorId.size() <= 64 &&
+        data.visitorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId is string &&
+        data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        (
+          (data.userId == 'guest' && data.isAuthenticated == false) ||
+          (isSignedIn() && data.userId == request.auth.uid && data.isAuthenticated == true)
+        ) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+        isValidPresenceSection(data.section) &&
+        data.deviceType is string && data.deviceType in ['desktop', 'mobile'] &&
+        data.language is string && data.language in ['it', 'en', 'es'] &&
+        (!('countryCode' in data) || (data.countryCode is string && data.countryCode.size() == 2 && data.countryCode.matches('^[A-Z]{2}$'))) &&
+        (!('countryName' in data) || (data.countryName is string && data.countryName.size() >= 2 && data.countryName.size() <= 56)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 56)) &&
+        (!('region' in data) || (data.region is string && data.region.size() <= 56)) &&
+        (!('sourceChannel' in data) || (data.sourceChannel is string && data.sourceChannel in ['direct', 'instagram', 'tiktok', 'telegram', 'youtube', 'x', 'facebook', 'whatsapp', 'google', 'bing', 'referral_link', 'other'])) &&
+        (!('referrerHost' in data) || (data.referrerHost is string && data.referrerHost.size() <= 120)) &&
+        (!('utmCampaign' in data) || (data.utmCampaign is string && data.utmCampaign.size() <= 80)) &&
+        (!('refCode' in data) || (data.refCode is string && data.refCode.size() <= 32)) &&
+        (!('os' in data) || (data.os is string && data.os.size() <= 32)) &&
+        (!('browser' in data) || (data.browser is string && data.browser.size() <= 32)) &&
+        (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 64)) &&
+        data.startedAt is timestamp &&
+        data.lastSeenAt is timestamp;
+    }
+
+    match /active_presence/{sessionId} {
+      allow get: if isValidId(sessionId) && isAdminOrViewer();
+      allow list: if isAdminOrViewer();
+      allow create: if isValidId(sessionId) &&
+        isValidActivePresence(incoming(), sessionId) &&
+        incoming().startedAt == request.time &&
+        incoming().lastSeenAt == request.time;
+      allow update: if isValidId(sessionId) &&
+        isValidActivePresence(incoming(), sessionId) &&
+        incoming().sessionId == existing().sessionId &&
+        incoming().visitorId == existing().visitorId &&
+        incoming().startedAt == existing().startedAt &&
+        incoming().lastSeenAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'userId',
+          'displayName',
+          'isAuthenticated',
+          'section',
+          'deviceType',
+          'language',
+          'countryCode',
+          'countryName',
+          'city',
+          'region',
+          'sourceChannel',
+          'referrerHost',
+          'utmCampaign',
+          'refCode',
+          'os',
+          'browser',
+          'timezone',
+          'lastSeenAt'
+        ]);
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    function isValidSiteFeedback(data, feedbackId) {
+      return data.keys().hasAll([
+          'id',
+          'visitorId',
+          'userId',
+          'authorName',
+          'rating',
+          'category',
+          'section',
+          'message',
+          'language',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'visitorId',
+          'userId',
+          'authorName',
+          'rating',
+          'category',
+          'section',
+          'message',
+          'language',
+          'status',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        (!('isPublic' in data) || data.isPublic is bool) &&
+        isValidId(data.id) &&
+        data.id == feedbackId &&
+        data.id.size() >= 6 &&
+        data.id.size() <= 80 &&
+        isValidId(data.visitorId) &&
+        data.visitorId.size() >= 8 &&
+        data.visitorId.size() <= 64 &&
+        isValidId(data.userId) &&
+        (
+          (!isSignedIn() && data.userId == 'guest') ||
+          (isSignedIn() && data.userId == request.auth.uid)
+        ) &&
+        data.authorName is string &&
+        data.authorName.size() >= 2 &&
+        data.authorName.size() <= 60 &&
+        data.rating is int &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        data.category is string &&
+        data.category in ['idea', 'nuova_funzione', 'miglioramento', 'bug', 'altro'] &&
+        data.section is string &&
+        data.section.size() >= 2 &&
+        data.section.size() <= 32 &&
+        data.section.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.message is string &&
+        data.message.size() >= 5 &&
+        data.message.size() <= 800 &&
+        data.language is string &&
+        data.language in ['it', 'en', 'es'] &&
+        data.status is string &&
+        data.status in ['nuovo', 'letto', 'pianificato'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /site_feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && isAdminOrViewer();
+      allow list: if isAdminOrViewer();
+      allow create: if isValidId(feedbackId) &&
+        isValidSiteFeedback(incoming(), feedbackId) &&
+        incoming().status == 'nuovo' &&
+        (!('isPublic' in incoming()) || incoming().isPublic == false) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(feedbackId) &&
+        isAdmin() &&
+        isValidSiteFeedback(incoming(), feedbackId) &&
+        incoming().id == existing().id &&
+        incoming().visitorId == existing().visitorId &&
+        incoming().userId == existing().userId &&
+        incoming().authorName == existing().authorName &&
+        incoming().rating == existing().rating &&
+        incoming().category == existing().category &&
+        incoming().section == existing().section &&
+        incoming().message == existing().message &&
+        incoming().language == existing().language &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isPublic', 'updatedAt']);
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    function isValidPublicReview(data, reviewId) {
+      return data.keys().hasAll([
+          'id',
+          'authorName',
+          'rating',
+          'category',
+          'message',
+          'language',
+          'approved',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'authorName',
+          'rating',
+          'category',
+          'message',
+          'language',
+          'approved',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == reviewId &&
+        data.id.size() >= 6 &&
+        data.id.size() <= 80 &&
+        data.authorName is string &&
+        data.authorName.size() >= 2 &&
+        data.authorName.size() <= 60 &&
+        data.rating is int &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        data.category is string &&
+        data.category in ['idea', 'nuova_funzione', 'miglioramento', 'bug', 'altro'] &&
+        data.message is string &&
+        data.message.size() >= 5 &&
+        data.message.size() <= 400 &&
+        data.language is string &&
+        data.language in ['it', 'en', 'es'] &&
+        data.approved is bool &&
+        data.createdAt is timestamp;
+    }
+
+    match /public_reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && resource.data.approved == true;
+      allow list: if resource.data.approved == true;
+      allow create: if isValidId(reviewId) &&
+        isAdmin() &&
+        isValidPublicReview(incoming(), reviewId) &&
+        incoming().approved == true;
+      allow update: if isValidId(reviewId) &&
+        isAdmin() &&
+        isValidPublicReview(incoming(), reviewId) &&
+        incoming().id == existing().id;
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    function isValidPublicFeedbackStats(data, statId) {
+      return data.keys().hasAll([
+          'id',
+          'totalCount',
+          'averageRating',
+          'dist1',
+          'dist2',
+          'dist3',
+          'dist4',
+          'dist5',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'totalCount',
+          'averageRating',
+          'dist1',
+          'dist2',
+          'dist3',
+          'dist4',
+          'dist5',
+          'updatedAt'
+        ]) &&
+        data.id == statId &&
+        data.totalCount is int &&
+        data.totalCount >= 0 &&
+        data.totalCount <= 1000000 &&
+        data.averageRating is number &&
+        data.averageRating >= 0 &&
+        data.averageRating <= 5 &&
+        data.dist1 is int && data.dist1 >= 0 &&
+        data.dist2 is int && data.dist2 >= 0 &&
+        data.dist3 is int && data.dist3 >= 0 &&
+        data.dist4 is int && data.dist4 >= 0 &&
+        data.dist5 is int && data.dist5 >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /public_stats/{statId} {
+      allow get: if statId == 'feedback';
+      allow list: if false;
+      allow create, update: if statId == 'feedback' &&
+        isAdmin() &&
+        isValidPublicFeedbackStats(incoming(), statId) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // APM REFERRAL + CROWN CREDITS + PREMIUM UNLOCKS (Immutable Ledger Model)
+    // =========================================================================
+
+    function isValidReferralCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'owner_uid', 'active', 'created_at']) &&
+        data.keys().hasOnly(['code', 'owner_uid', 'active', 'created_at']) &&
+        data.code is string &&
+        data.code == code &&
+        data.code.size() >= 4 &&
+        data.code.size() <= 32 &&
+        data.code.matches('^[A-Z0-9_\\-]+$') &&
+        isValidId(data.owner_uid) &&
+        data.owner_uid == request.auth.uid &&
+        data.active is bool &&
+        data.created_at is timestamp;
+    }
+
+    match /referral_codes/{code} {
+      allow get: if isValidId(code);
+      allow list: if isAdmin();
+      allow create: if isValidId(code) &&
+        isVerifiedUser() &&
+        isValidReferralCodeDoc(incoming(), code) &&
+        incoming().active == true &&
+        incoming().created_at == request.time;
+      allow update: if isValidId(code) &&
+        isAdmin() &&
+        incoming().code == existing().code &&
+        incoming().owner_uid == existing().owner_uid &&
+        incoming().created_at == existing().created_at &&
+        incoming().active is bool &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['active']);
+      allow delete: if false;
+    }
+
+    function isValidMilestonesMap(m) {
+      return m is map &&
+        m.keys().hasAll(['signup', 'email_verified', 'academy_mod1', 'telegram_or_profile', 'checklist']) &&
+        m.keys().hasOnly(['signup', 'email_verified', 'academy_mod1', 'telegram_or_profile', 'checklist']) &&
+        m.signup is bool &&
+        m.email_verified is bool &&
+        m.academy_mod1 is bool &&
+        m.telegram_or_profile is bool &&
+        m.checklist is bool;
+    }
+
+    function isValidReferralRecord(data, referralId) {
+      return data.keys().hasAll([
+          'id',
+          'referrer_uid',
+          'referrer_code',
+          'invitee_uid',
+          'invitee_masked',
+          'status',
+          'risk_flag',
+          'milestones',
+          'fingerprint_hash',
+          'created_at',
+          'updated_at'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'referrer_uid',
+          'referrer_code',
+          'invitee_uid',
+          'invitee_masked',
+          'status',
+          'risk_flag',
+          'milestones',
+          'fingerprint_hash',
+          'created_at',
+          'updated_at'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == referralId &&
+        isValidId(data.referrer_uid) &&
+        isValidId(data.invitee_uid) &&
+        data.referrer_uid != data.invitee_uid &&
+        data.referrer_code is string &&
+        data.referrer_code.size() >= 4 &&
+        data.referrer_code.size() <= 32 &&
+        data.referrer_code.matches('^[A-Z0-9_\\-]+$') &&
+        data.invitee_masked is string &&
+        data.invitee_masked.size() >= 2 &&
+        data.invitee_masked.size() <= 40 &&
+        data.status is string &&
+        data.status in ['verified', 'pending_review', 'blocked', 'revoked'] &&
+        data.risk_flag is string &&
+        data.risk_flag in ['none', 'same_uid', 'same_email', 'same_device', 'ip_rate', 'velocity'] &&
+        isValidMilestonesMap(data.milestones) &&
+        data.fingerprint_hash is string &&
+        data.fingerprint_hash.size() <= 64 &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp;
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId) && isVerifiedUser() && (
+        isAdminOrViewer() ||
+        resource.data.referrer_uid == request.auth.uid ||
+        resource.data.invitee_uid == request.auth.uid
+      );
+      allow list: if isAdminOrViewer() || (
+        isVerifiedUser() &&
+        (resource.data.referrer_uid == request.auth.uid || resource.data.invitee_uid == request.auth.uid)
+      );
+      allow create: if isValidId(referralId) &&
+        isVerifiedUser() &&
+        isValidReferralRecord(incoming(), referralId) &&
+        incoming().invitee_uid == request.auth.uid &&
+        incoming().status in ['verified', 'pending_review', 'blocked'] &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isValidId(referralId) &&
+        isVerifiedUser() &&
+        isValidReferralRecord(incoming(), referralId) &&
+        incoming().id == existing().id &&
+        incoming().referrer_uid == existing().referrer_uid &&
+        incoming().referrer_code == existing().referrer_code &&
+        incoming().invitee_uid == existing().invitee_uid &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'risk_flag', 'milestones', 'updated_at'])
+          ) ||
+          (
+            existing().invitee_uid == request.auth.uid &&
+            existing().status != 'blocked' &&
+            existing().status != 'revoked' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['milestones', 'updated_at'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    function isValidLedgerDeltaForReason(reason, source, delta) {
+      return (reason == 'referral_signup_referrer' && source == 'referral' && delta == 100) ||
+        (reason == 'referral_signup_invitee' && source == 'referral' && delta == 50) ||
+        (reason == 'referral_email_verified' && source == 'referral' && delta == 50) ||
+        (reason == 'referral_academy_mod1' && source == 'referral' && delta == 200) ||
+        (reason == 'referral_telegram_or_profile' && source == 'referral' && delta == 100) ||
+        (reason == 'referral_checklist_complete' && source == 'referral' && delta == 50) ||
+        (reason == 'personal_academy_mod1' && source == 'personal' && delta == 100) ||
+        (reason == 'personal_checklist' && source == 'personal' && delta == 25) ||
+        (reason == 'admin_reversal' && source == 'admin_reversal' && delta is int && delta < 0 && delta >= -10000) ||
+        (reason == 'admin_grant' && source == 'admin_grant' && delta is int && delta > 0 && delta <= 10000);
+    }
+
+    function isValidPointsLedgerEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id',
+          'user_id',
+          'delta',
+          'reason',
+          'source',
+          'ref_user_id',
+          'ref_label_masked',
+          'status',
+          'created_at'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'user_id',
+          'delta',
+          'reason',
+          'source',
+          'ref_user_id',
+          'ref_label_masked',
+          'status',
+          'ref_entry_id',
+          'note',
+          'fingerprint_hash',
+          'created_at'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == entryId &&
+        isValidId(data.user_id) &&
+        isValidId(data.ref_user_id) &&
+        data.delta is int &&
+        data.reason is string &&
+        data.source is string &&
+        isValidLedgerDeltaForReason(data.reason, data.source, data.delta) &&
+        data.ref_label_masked is string &&
+        data.ref_label_masked.size() <= 40 &&
+        data.status is string &&
+        data.status in ['approved', 'pending_review', 'revoked'] &&
+        (!('ref_entry_id' in data) || (data.ref_entry_id is string && data.ref_entry_id.size() <= 128)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+        (!('fingerprint_hash' in data) || (data.fingerprint_hash is string && data.fingerprint_hash.size() <= 64)) &&
+        data.created_at is timestamp;
+    }
+
+    match /points_ledger/{entryId} {
+      allow get: if isValidId(entryId) && isVerifiedUser() && (
+        isAdminOrViewer() || resource.data.user_id == request.auth.uid
+      );
+      allow list: if isAdminOrViewer() || (
+        isVerifiedUser() && resource.data.user_id == request.auth.uid
+      );
+      allow create: if isValidId(entryId) &&
+        isVerifiedUser() &&
+        isValidPointsLedgerEntry(incoming(), entryId) &&
+        incoming().created_at == request.time &&
+        (
+          (isAdmin() && incoming().source == 'admin_reversal') ||
+          (isAdmin() && incoming().source == 'admin_grant' && incoming().status == 'approved') ||
+          (
+            incoming().source == 'personal' &&
+            incoming().user_id == request.auth.uid &&
+            incoming().ref_user_id == request.auth.uid &&
+            incoming().status == 'approved'
+          ) ||
+          (
+            incoming().source == 'referral' &&
+            incoming().reason == 'referral_signup_invitee' &&
+            incoming().user_id == request.auth.uid &&
+            incoming().ref_user_id != request.auth.uid &&
+            incoming().status in ['approved', 'pending_review']
+          ) ||
+          (
+            incoming().source == 'referral' &&
+            incoming().reason != 'referral_signup_invitee' &&
+            incoming().ref_user_id == request.auth.uid &&
+            incoming().user_id != request.auth.uid &&
+            incoming().status in ['approved', 'pending_review']
+          )
+        );
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    function isValidCrownLevelValue(credits, level) {
+      return (credits < 500 && level == 'Bronze') ||
+        (credits >= 500 && credits < 1500 && level == 'Silver') ||
+        (credits >= 1500 && credits < 4000 && level == 'Gold') ||
+        (credits >= 4000 && level == 'King');
+    }
+
+    function isValidUserLevel(data, userId) {
+      return data.keys().hasAll([
+          'user_id',
+          'display_name_masked',
+          'referral_code',
+          'total_credits',
+          'referral_credits',
+          'personal_credits',
+          'level',
+          'is_blocked',
+          'invited_count',
+          'notify_opt_in',
+          'notify_channel',
+          'public_badge',
+          'updated_at'
+        ]) &&
+        data.keys().hasOnly([
+          'user_id',
+          'display_name_masked',
+          'referral_code',
+          'total_credits',
+          'referral_credits',
+          'personal_credits',
+          'level',
+          'is_blocked',
+          'invited_count',
+          'notify_opt_in',
+          'notify_channel',
+          'public_badge',
+          'updated_at'
+        ]) &&
+        isValidId(data.user_id) &&
+        data.user_id == userId &&
+        data.display_name_masked is string &&
+        data.display_name_masked.size() >= 2 &&
+        data.display_name_masked.size() <= 40 &&
+        data.referral_code is string &&
+        data.referral_code.size() >= 4 &&
+        data.referral_code.size() <= 32 &&
+        data.referral_code.matches('^[A-Z0-9_\\-]+$') &&
+        data.total_credits is int && data.total_credits >= 0 && data.total_credits <= 1000000 &&
+        data.referral_credits is int && data.referral_credits >= 0 && data.referral_credits <= 1000000 &&
+        data.personal_credits is int && data.personal_credits >= 0 && data.personal_credits <= 100000 &&
+        data.level is string && data.level in ['Bronze', 'Silver', 'Gold', 'King'] &&
+        isValidCrownLevelValue(data.total_credits, data.level) &&
+        data.is_blocked is bool &&
+        data.invited_count is int && data.invited_count >= 0 && data.invited_count <= 100000 &&
+        data.notify_opt_in is bool &&
+        data.notify_channel is string && data.notify_channel in ['none', 'email', 'telegram'] &&
+        data.public_badge is bool &&
+        data.updated_at is timestamp;
+    }
+
+    match /user_levels/{userId} {
+      allow get: if isValidId(userId) && (
+        isAdminOrViewer() ||
+        (isSignedIn() && resource.data.public_badge == true) ||
+        isOwner(userId)
+      );
+      allow list: if isAdminOrViewer() || (resource.data.public_badge == true && resource.data.is_blocked == false);
+      allow create: if isValidId(userId) &&
+        isValidUserLevel(incoming(), userId) &&
+        incoming().updated_at == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().is_blocked == false &&
+            incoming().total_credits <= 200
+          )
+        );
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidUserLevel(incoming(), userId) &&
+        incoming().user_id == existing().user_id &&
+        incoming().referral_code == existing().referral_code &&
+        incoming().updated_at == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            existing().is_blocked == false &&
+            incoming().is_blocked == existing().is_blocked &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'display_name_masked',
+              'total_credits',
+              'referral_credits',
+              'personal_credits',
+              'level',
+              'invited_count',
+              'notify_opt_in',
+              'notify_channel',
+              'public_badge',
+              'updated_at'
+            ]) &&
+            incoming().total_credits <= existing().total_credits + 500
+          )
+        );
+      allow delete: if false;
+    }
+
+    function isValidPremiumUnlock(data, unlockId) {
+      return data.keys().hasAll([
+          'id',
+          'user_id',
+          'item_id',
+          'required_tier',
+          'required_credits',
+          'unlocked_at'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'user_id',
+          'item_id',
+          'required_tier',
+          'required_credits',
+          'unlocked_at'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == unlockId &&
+        isValidId(data.user_id) &&
+        isValidId(data.item_id) &&
+        data.item_id.size() >= 3 &&
+        data.item_id.size() <= 64 &&
+        data.required_tier is string &&
+        data.required_tier in ['Silver', 'Gold', 'King'] &&
+        data.required_credits is int &&
+        (
+          (data.required_tier == 'Silver' && data.required_credits == 500) ||
+          (data.required_tier == 'Gold' && data.required_credits == 1500) ||
+          (data.required_tier == 'King' && data.required_credits == 4000)
+        ) &&
+        data.unlocked_at is timestamp;
+    }
+
+    match /premium_unlocks/{unlockId} {
+      allow get: if isValidId(unlockId) && isVerifiedUser() && (
+        isAdminOrViewer() || resource.data.user_id == request.auth.uid
+      );
+      allow list: if isAdminOrViewer() || (
+        isVerifiedUser() && resource.data.user_id == request.auth.uid
+      );
+      allow create: if isValidId(unlockId) &&
+        isVerifiedUser() &&
+        isValidPremiumUnlock(incoming(), unlockId) &&
+        incoming().user_id == request.auth.uid &&
+        incoming().unlocked_at == request.time &&
+        exists(/databases/$(database)/documents/user_levels/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/user_levels/$(request.auth.uid)).data.total_credits >= incoming().required_credits &&
+        get(/databases/$(database)/documents/user_levels/$(request.auth.uid)).data.is_blocked == false;
+      allow update: if false;
+      allow delete: if isValidId(unlockId) && isAdmin();
+    }
+  }
+}

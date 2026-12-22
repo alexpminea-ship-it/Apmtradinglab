@@ -1,0 +1,1772 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profilo formativo dell'utente registrato su APM Market Lab (senza campi PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["Principiante", "Intermedio", "Avanzato"]
+        },
+        "preferredMarket": {
+          "type": "string",
+          "enum": ["Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "acceptedEducationalTerms": {
+          "type": "boolean"
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "experienceLevel",
+        "preferredMarket",
+        "acceptedEducationalTerms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Dati di contatto privati (PII) isolati per il solo proprietario dell'account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "UserStrategy": {
+      "title": "UserStrategy",
+      "description": "Scheda Strategia Personale didattica salvata dall'utente registrato.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "market": {
+          "type": "string",
+          "enum": ["Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "timeframe": {
+          "type": "string",
+          "enum": ["5m", "15m", "30m", "1H", "4H", "Daily", "1W"]
+        },
+        "entryRule": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "confirmationFilter": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "invalidationRule": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "targetRule": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "riskPerTradePct": {
+          "type": "number"
+        },
+        "maxDailyTrades": {
+          "type": "number"
+        },
+        "psychologyNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdDateLabel": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "market",
+        "timeframe",
+        "entryRule",
+        "confirmationFilter",
+        "invalidationRule",
+        "targetRule",
+        "riskPerTradePct",
+        "maxDailyTrades",
+        "psychologyNote",
+        "createdDateLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserChecklistState": {
+      "title": "UserChecklistState",
+      "description": "Stato sincronizzato della checklist pre-operazione Academy dell'utente.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chk1": { "type": "boolean" },
+        "chk2": { "type": "boolean" },
+        "chk3": { "type": "boolean" },
+        "chk4": { "type": "boolean" },
+        "chk5": { "type": "boolean" },
+        "chk6": { "type": "boolean" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "chk1",
+        "chk2",
+        "chk3",
+        "chk4",
+        "chk5",
+        "chk6",
+        "updatedAt"
+      ]
+    },
+    "UserJournalEntry": {
+      "title": "UserJournalEntry",
+      "description": "Operazione registrata nel diario di trading personale (Trading Journal) dell'utente.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "market": {
+          "type": "string",
+          "enum": ["Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "timeframe": {
+          "type": "string",
+          "enum": ["5m", "15m", "30m", "1H", "4H", "Daily", "1W"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["Rialzista", "Ribassista"]
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "exitPrice": {
+          "type": "number"
+        },
+        "stopLoss": {
+          "type": "number"
+        },
+        "takeProfit": {
+          "type": "number"
+        },
+        "sizeUnits": {
+          "type": "number"
+        },
+        "pips": {
+          "type": "number"
+        },
+        "pnlEur": {
+          "type": "number"
+        },
+        "rrAchieved": {
+          "type": "number"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["Profitto", "Perdita", "In corso"]
+        },
+        "emotion": {
+          "type": "string",
+          "enum": ["Disciplinato", "Paziente", "Ansioso", "FOMO", "Avventato"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "dateIso": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountMode": {
+          "type": "string",
+          "enum": ["DEMO", "LIVE"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "symbol",
+        "market",
+        "timeframe",
+        "direction",
+        "entryPrice",
+        "exitPrice",
+        "stopLoss",
+        "takeProfit",
+        "sizeUnits",
+        "pips",
+        "pnlEur",
+        "rrAchieved",
+        "outcome",
+        "emotion",
+        "notes",
+        "dateIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserTradingAccount": {
+      "title": "UserTradingAccount",
+      "description": "Conto di investimento Demo o Live gestito dall'utente con target mensili e limiti di drawdown.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "broker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["DEMO", "LIVE"]
+        },
+        "startingBalanceEur": {
+          "type": "number"
+        },
+        "monthlyTargetPct": {
+          "type": "number"
+        },
+        "maxDailyDrawdownPct": {
+          "type": "number"
+        },
+        "maxTotalDrawdownPct": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "USD"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAtIso": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "broker",
+        "mode",
+        "startingBalanceEur",
+        "monthlyTargetPct",
+        "maxDailyDrawdownPct",
+        "maxTotalDrawdownPct",
+        "currency",
+        "notes",
+        "createdAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingEvent": {
+      "title": "TrackingEvent",
+      "description": "Evento anonimizzato o collegato a UID per il monitoraggio privato delle visite, registrazioni e click sui partner (leggibile solo dal proprietario).",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "visit",
+            "section_view",
+            "registration_view",
+            "registration_started",
+            "registration_abandoned",
+            "user_registered",
+            "user_login",
+            "partner_click",
+            "strategy_saved"
+          ]
+        },
+        "visitorId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "analisi",
+            "calcolatore",
+            "strategia",
+            "journal",
+            "social",
+            "academy",
+            "broker",
+            "account",
+            "legale",
+            "impostazioni",
+            "waitlist",
+            "bot_preview",
+            "referral",
+            "premium"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "language": {
+          "type": "string",
+          "enum": ["it", "en", "es"]
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["desktop", "mobile"]
+        },
+        "referrerHost": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^[A-Z]{2}$"
+        },
+        "countryName": {
+          "type": "string",
+          "maxLength": 56
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 56
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 56
+        },
+        "sourceChannel": {
+          "type": "string",
+          "enum": ["direct", "instagram", "tiktok", "telegram", "youtube", "x", "facebook", "whatsapp", "google", "bing", "referral_link", "other"]
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "refCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "landingPath": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "os": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "browser": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "isReturning": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "eventType",
+        "visitorId",
+        "sessionId",
+        "userId",
+        "section",
+        "detail",
+        "language",
+        "deviceType",
+        "referrerHost",
+        "createdAt"
+      ]
+    },
+    "OwnerBotState": {
+      "title": "OwnerBotState",
+      "description": "Configurazione e stato del bot autonomo micro-capitale riservato esclusivamente al titolare verificato della piattaforma.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": { "type": "boolean" },
+        "customRulesEnabled": { "type": "boolean" },
+        "tradingStyle": {
+          "type": "string",
+          "enum": ["SCALP", "SCALP_AGGRESSIVE", "SWING", "DAY", "MULTI_VOLUME"]
+        },
+        "scalpAggressiveness": {
+          "type": "string",
+          "enum": ["BALANCED", "AGGRESSIVE", "ULTRA"]
+        },
+        "initialCapitalEur": { "type": "number" },
+        "riskPerTradePct": { "type": "number" },
+        "maxOpenPositions": { "type": "number" },
+        "minConfluence": { "type": "number" },
+        "minRR": { "type": "number" },
+        "dailyDrawdownLimitPct": { "type": "number" },
+        "marketFilter": {
+          "type": "string",
+          "enum": ["Tutti", "Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "timeframeFilter": {
+          "type": "string",
+          "enum": ["Tutti", "5m", "15m", "30m", "1H", "4H", "Daily", "1W"]
+        },
+        "targetSymbol": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "selectedSymbols": {
+          "type": "array",
+          "description": "Watchlist ristretta di simboli Axi (max 30) selezionati per il bot."
+        },
+        "cashBalanceEur": { "type": "number" },
+        "peakEquityEur": { "type": "number" },
+        "dailyStartEquityEur": { "type": "number" },
+        "dailyAnchorDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "drawdownHalted": { "type": "boolean" },
+        "totalScans": { "type": "number" },
+        "lastScanAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "active",
+        "initialCapitalEur",
+        "riskPerTradePct",
+        "maxOpenPositions",
+        "minConfluence",
+        "minRR",
+        "dailyDrawdownLimitPct",
+        "marketFilter",
+        "timeframeFilter",
+        "cashBalanceEur",
+        "peakEquityEur",
+        "dailyStartEquityEur",
+        "dailyAnchorDate",
+        "drawdownHalted",
+        "totalScans",
+        "lastScanAtIso",
+        "updatedAt"
+      ]
+    },
+    "OwnerBotTrade": {
+      "title": "OwnerBotTrade",
+      "description": "Operazione eseguita dal bot autonomo dell'operatore (paper execution su quote reali).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "market": {
+          "type": "string",
+          "enum": ["Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "timeframe": {
+          "type": "string",
+          "enum": ["5m", "15m", "30m", "1H", "4H", "Daily", "1W"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["Rialzista", "Ribassista"]
+        },
+        "entryPrice": { "type": "number" },
+        "exitPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "takeProfit": { "type": "number" },
+        "lots": { "type": "number" },
+        "riskEur": { "type": "number" },
+        "plannedRR": { "type": "number" },
+        "pips": { "type": "number" },
+        "pnlEur": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "TP_HIT", "SL_HIT", "CLOSED_MANUAL"]
+        },
+        "confluenceScore": { "type": "number" },
+        "rationale": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "tradingStyle": {
+          "type": "string",
+          "enum": ["SCALP", "SCALP_AGGRESSIVE", "SWING", "DAY", "MULTI_VOLUME"]
+        },
+        "openedAtIso": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "closedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "symbol",
+        "name",
+        "market",
+        "timeframe",
+        "direction",
+        "entryPrice",
+        "exitPrice",
+        "stopLoss",
+        "takeProfit",
+        "lots",
+        "riskEur",
+        "plannedRR",
+        "pips",
+        "pnlEur",
+        "status",
+        "confluenceScore",
+        "rationale",
+        "openedAtIso",
+        "closedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaitlistSubscriber": {
+      "title": "WaitlistSubscriber",
+      "description": "Iscrizione alla lista d'attesa per il lancio ufficiale di APM Market Lab.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "preferredMarket": {
+          "type": "string",
+          "enum": ["Tutti", "Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["Principiante", "Intermedio", "Avanzato"]
+        },
+        "queueNumber": {
+          "type": "number"
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredByCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_attesa", "invitato", "attivo"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "interestedCategories": {
+          "type": "array",
+          "description": "Categorie di mercato selezionate in fase di iscrizione alla lista d'attesa."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "preferredMarket",
+        "experienceLevel",
+        "queueNumber",
+        "referralCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppLaunchConfig": {
+      "title": "AppLaunchConfig",
+      "description": "Configurazione globale dello stato di lancio (pre-lancio vs lancio completo) e delle categorie sbloccate per gli iscritti alla lista d'attesa.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullLaunch": {
+          "type": "boolean"
+        },
+        "unlockedSections": {
+          "type": "array",
+          "description": "Elenco delle sezioni sbloccate in anteprima pre-lancio per gli iscritti."
+        },
+        "unlockedMarkets": {
+          "type": "array",
+          "description": "Elenco delle categorie di mercato sbloccate in anteprima pre-lancio per gli iscritti."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "fullLaunch",
+        "unlockedSections",
+        "unlockedMarkets",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "PublicSiteConfig": {
+      "title": "PublicSiteConfig",
+      "description": "Configurazione pubblica globale sincronizzata in tempo reale (link social, sala segnali e broker partner ufficiale), zero PII, scrivibile solo dall'Owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "telegramHandle": { "type": "string", "maxLength": 80 },
+        "telegramUrl": { "type": "string", "maxLength": 300 },
+        "instagramHandle": { "type": "string", "maxLength": 80 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "signalRoomTagline": { "type": "string", "maxLength": 240 },
+        "partnerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "partnerCategoryTitle": { "type": "string", "maxLength": 140 },
+        "partnerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "partnerMinDepositLabel": { "type": "string", "maxLength": 140 },
+        "partnerPlatforms": { "type": "string", "maxLength": 180 },
+        "partnerRegulationNote": { "type": "string", "maxLength": 220 },
+        "partnerHighlights": {
+          "type": "array",
+          "description": "Elenco dei punti di forza pubblici del broker partner (max 8 voci)."
+        },
+        "partnerUrl": { "type": "string", "maxLength": 300 },
+        "partnerCtaLabel": { "type": "string", "maxLength": 100 },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "telegramHandle",
+        "telegramUrl",
+        "instagramHandle",
+        "instagramUrl",
+        "signalRoomTagline",
+        "partnerId",
+        "partnerCategoryTitle",
+        "partnerName",
+        "partnerMinDepositLabel",
+        "partnerPlatforms",
+        "partnerRegulationNote",
+        "partnerHighlights",
+        "partnerUrl",
+        "partnerCtaLabel",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "Mt5BridgeConfig": {
+      "title": "Mt5BridgeConfig",
+      "description": "Configurazione persistente del bridge MT5 e hash SHA-256 del token bridge (nessun segreto in chiaro), gestita esclusivamente dal server su richiesta del titolare.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tokenHash": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "tokenPreviewLast4": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "tokenUpdatedAtMs": {
+          "type": "number"
+        },
+        "tokenRevoked": {
+          "type": "boolean"
+        },
+        "enabled": { "type": "boolean" },
+        "mode": {
+          "type": "string",
+          "enum": ["ea_bridge", "metaapi", "capital_demo"]
+        },
+        "lotMultiplier": { "type": "number" },
+        "minBrokerLots": { "type": "number" },
+        "symbolSuffix": { "type": "string", "maxLength": 12 },
+        "symbolAliases": {
+          "type": "object",
+          "description": "Mappa alias simboli APP -> Broker MT5."
+        },
+        "executionMode": {
+          "type": "string",
+          "enum": ["demo", "live"]
+        },
+        "liveSafetyConfirmed": { "type": "boolean" },
+        "killSwitchActive": { "type": "boolean" },
+        "maxRiskPerTradePct": { "type": "number" },
+        "maxDailyLossPct": { "type": "number" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "tokenHash",
+        "enabled",
+        "mode",
+        "lotMultiplier",
+        "minBrokerLots",
+        "symbolSuffix",
+        "symbolAliases",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "SocialTraderProfile": {
+      "title": "SocialTraderProfile",
+      "description": "Profilo pubblico anonimizzato del conto demo (zero PII) con punteggio trading calcolato dalle operazioni reali del journal.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["Principiante", "Intermedio", "Avanzato"]
+        },
+        "preferredMarket": {
+          "type": "string",
+          "enum": ["Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "demoCapitalEur": { "type": "number" },
+        "tradingScore": { "type": "number" },
+        "scoreTier": {
+          "type": "string",
+          "enum": ["Novizio Demo", "Disciplinato", "Stratega", "Master Analista"]
+        },
+        "winRatePct": { "type": "number" },
+        "totalTrades": { "type": "number" },
+        "closedTrades": { "type": "number" },
+        "netPnlEur": { "type": "number" },
+        "roiPct": { "type": "number" },
+        "avgRR": { "type": "number" },
+        "disciplinePct": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "experienceLevel",
+        "preferredMarket",
+        "bio",
+        "demoCapitalEur",
+        "tradingScore",
+        "scoreTier",
+        "winRatePct",
+        "totalTrades",
+        "closedTrades",
+        "netPnlEur",
+        "roiPct",
+        "avgRR",
+        "disciplinePct",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialTradePost": {
+      "title": "SocialTradePost",
+      "description": "Operazione o investimento demo condiviso nella community Social Demo con livelli operativi ed esito.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "authorPhotoUrl": { "type": "string", "maxLength": 65000 },
+        "authorScore": { "type": "number" },
+        "authorTier": {
+          "type": "string",
+          "enum": ["Novizio Demo", "Disciplinato", "Stratega", "Master Analista"]
+        },
+        "sourceEntryId": { "type": "string", "maxLength": 120 },
+        "symbol": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "market": {
+          "type": "string",
+          "enum": ["Forex", "Metalli", "Materie Prime", "Crypto", "Azioni"]
+        },
+        "timeframe": {
+          "type": "string",
+          "enum": ["5m", "15m", "30m", "1H", "4H", "Daily", "1W"]
+        },
+        "direction": { "type": "string", "enum": ["Rialzista", "Ribassista"] },
+        "entryPrice": { "type": "number" },
+        "exitPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "takeProfit": { "type": "number" },
+        "sizeUnits": { "type": "number" },
+        "pips": { "type": "number" },
+        "pnlEur": { "type": "number" },
+        "rrAchieved": { "type": "number" },
+        "outcome": { "type": "string", "enum": ["Profitto", "Perdita", "In corso"] },
+        "emotion": {
+          "type": "string",
+          "enum": ["Disciplinato", "Paziente", "Ansioso", "FOMO", "Avventato"]
+        },
+        "rationale": { "type": "string", "maxLength": 500 },
+        "tradeDateIso": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "authorScore",
+        "authorTier",
+        "sourceEntryId",
+        "symbol",
+        "market",
+        "timeframe",
+        "direction",
+        "entryPrice",
+        "exitPrice",
+        "stopLoss",
+        "takeProfit",
+        "sizeUnits",
+        "pips",
+        "pnlEur",
+        "rrAchieved",
+        "outcome",
+        "emotion",
+        "rationale",
+        "tradeDateIso",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialFollow": {
+      "title": "SocialFollow",
+      "description": "Relazione di follow tra un utente verificato e un altro trader demo pubblico.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "followerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "followerUid", "targetUid", "isActive", "createdAt"]
+    },
+    "SocialCommunityPost": {
+      "title": "SocialCommunityPost",
+      "description": "Post pubblico pubblicato nella bacheca community da un utente verificato per confrontarsi con altri trader.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "authorPhotoUrl": { "type": "string", "maxLength": 65000 },
+        "authorScore": { "type": "number" },
+        "authorTier": { "type": "string", "enum": ["Novizio Demo", "Disciplinato", "Stratega", "Master Analista"] },
+        "topic": { "type": "string", "enum": ["Analisi", "Idea Demo", "Psicologia", "Domanda"] },
+        "symbolTag": { "type": "string", "maxLength": 20 },
+        "content": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "authorName", "authorPhotoUrl", "authorScore", "authorTier", "topic", "symbolTag", "content", "visibility", "createdAt", "updatedAt"]
+    },
+    "SocialPostComment": {
+      "title": "SocialPostComment",
+      "description": "Commento pubblico sotto un setup demo o un post della community.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parentType": { "type": "string", "enum": ["trade", "community"] },
+        "parentId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "authorPhotoUrl": { "type": "string", "maxLength": 65000 },
+        "authorScore": { "type": "number" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "parentType", "parentId", "authorUid", "authorName", "authorPhotoUrl", "authorScore", "text", "visibility", "createdAt"]
+    },
+    "SocialChatThread": {
+      "title": "SocialChatThread",
+      "description": "Conversazione privata diretta 1-a-1 tra due profili verificati.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participants": { "type": "array" },
+        "participantAUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantBUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantAName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "participantBName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "participantAPhoto": { "type": "string", "maxLength": 65000 },
+        "participantBPhoto": { "type": "string", "maxLength": 65000 },
+        "lastMessageText": { "type": "string", "maxLength": 240 },
+        "lastSenderUid": { "type": "string", "maxLength": 128 },
+        "lastMessageAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "participants", "participantAUid", "participantBUid", "participantAName", "participantBName", "participantAPhoto", "participantBPhoto", "lastMessageText", "lastSenderUid", "lastMessageAtIso", "createdAt", "updatedAt"]
+    },
+    "SocialChatMessage": {
+      "title": "SocialChatMessage",
+      "description": "Messaggio privato inviato all'interno di una chat 1-a-1 tra due utenti verificati.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participants": { "type": "array" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "chatId", "participants", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "DelegatedViewer": {
+      "title": "DelegatedViewer",
+      "description": "Email Google autorizzata dall'Owner ad accedere al sito completo in sola lettura e ad attivare un proprio bot personale isolato nel proprio profilo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 5, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "label": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "addedBy": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "label", "active", "addedBy", "createdAt", "updatedAt"]
+    },
+    "ReferralEvent": {
+      "title": "ReferralEvent",
+      "description": "Evento di invito tramite codice referral (senza PII) usato per contare le persone invitate da ciascun utente.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inviteeLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "channel": { "type": "string", "enum": ["waitlist", "account"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "referrerCode", "inviteeLabel", "channel", "createdAt"]
+    },
+    "BotAccessRequest": {
+      "title": "BotAccessRequest",
+      "description": "Richiesta di sblocco download Bot tramite conto affiliato FP Trading (IB 478575) e verifica screenshot deposito >= 300 EUR con Bot AI interno.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "brokerName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "affiliateCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "brokerAccountId": { "type": "string", "maxLength": 40 },
+        "declaredDepositEur": { "type": "number" },
+        "screenshotThumb": { "type": "string", "maxLength": 65000 },
+        "botVerdict": { "type": "string", "enum": ["AUTO_VERIFIED", "NEEDS_REVIEW", "REJECTED"] },
+        "botConfidencePct": { "type": "number" },
+        "botSummary": { "type": "string", "maxLength": 420 },
+        "botChecks": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending_review", "verified", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "brokerName",
+        "affiliateCode",
+        "brokerAccountId",
+        "declaredDepositEur",
+        "botVerdict",
+        "botConfidencePct",
+        "botSummary",
+        "botChecks",
+        "status",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivePresence": {
+      "title": "ActivePresence",
+      "description": "Stato di presenza live (senza PII) delle persone attualmente attive sul sito, visibile in tempo reale solo all'Owner e agli utenti delegati.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitorId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "isAuthenticated": { "type": "boolean" },
+        "section": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "analisi",
+            "calcolatore",
+            "strategia",
+            "journal",
+            "social",
+            "academy",
+            "broker",
+            "account",
+            "legale",
+            "impostazioni",
+            "waitlist",
+            "bot_preview",
+            "bot",
+            "owner",
+            "referral",
+            "premium"
+          ]
+        },
+        "deviceType": { "type": "string", "enum": ["desktop", "mobile"] },
+        "language": { "type": "string", "enum": ["it", "en", "es"] },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 2, "pattern": "^[A-Z]{2}$" },
+        "countryName": { "type": "string", "minLength": 2, "maxLength": 56 },
+        "city": { "type": "string", "maxLength": 56 },
+        "region": { "type": "string", "maxLength": 56 },
+        "sourceChannel": {
+          "type": "string",
+          "enum": ["direct", "instagram", "tiktok", "telegram", "youtube", "x", "facebook", "whatsapp", "google", "bing", "referral_link", "other"]
+        },
+        "referrerHost": { "type": "string", "maxLength": 120 },
+        "utmCampaign": { "type": "string", "maxLength": 80 },
+        "refCode": { "type": "string", "maxLength": 32 },
+        "os": { "type": "string", "maxLength": 32 },
+        "browser": { "type": "string", "maxLength": 32 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sessionId",
+        "visitorId",
+        "userId",
+        "displayName",
+        "isAuthenticated",
+        "section",
+        "deviceType",
+        "language",
+        "startedAt",
+        "lastSeenAt"
+      ]
+    },
+    "SiteFeedback": {
+      "title": "SiteFeedback",
+      "description": "Valutazioni a stelle e idee costruttive inviate da visitatori o utenti per migliorare APM Trading Lab (zero PII, leggibili solo da Owner e delegati).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitorId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "category": { "type": "string", "enum": ["idea", "nuova_funzione", "miglioramento", "bug", "altro"] },
+        "section": { "type": "string", "maxLength": 32 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "language": { "type": "string", "enum": ["it", "en", "es"] },
+        "status": { "type": "string", "enum": ["nuovo", "letto", "pianificato"] },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "visitorId",
+        "userId",
+        "authorName",
+        "rating",
+        "category",
+        "section",
+        "message",
+        "language",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicReview": {
+      "title": "PublicReview",
+      "description": "Proiezione pubblica senza PII delle valutazioni e recensioni approvate dall'Owner per essere mostrate ai visitatori.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "category": { "type": "string", "enum": ["idea", "nuova_funzione", "miglioramento", "bug", "altro"] },
+        "message": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "language": { "type": "string", "enum": ["it", "en", "es"] },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorName",
+        "rating",
+        "category",
+        "message",
+        "language",
+        "approved",
+        "createdAt"
+      ]
+    },
+    "PublicFeedbackStats": {
+      "title": "PublicFeedbackStats",
+      "description": "Aggregato pubblico della valutazione media e distribuzione stelle, aggiornato solo dall'Owner verificato.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "totalCount": { "type": "number" },
+        "averageRating": { "type": "number" },
+        "dist1": { "type": "number" },
+        "dist2": { "type": "number" },
+        "dist3": { "type": "number" },
+        "dist4": { "type": "number" },
+        "dist5": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "totalCount",
+        "averageRating",
+        "dist1",
+        "dist2",
+        "dist3",
+        "dist4",
+        "dist5",
+        "updatedAt"
+      ]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Mappa non-PII da codice referral breve (APM-XXXXXX) a UID del proprietario.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "owner_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "owner_uid", "active", "created_at"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Relazione referral tra invitante e invitato con controlli anti-abuso e stato milestone (nessuna email in chiaro).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrer_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrer_code": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "invitee_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invitee_masked": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["verified", "pending_review", "blocked", "revoked"] },
+        "risk_flag": { "type": "string", "enum": ["none", "same_uid", "same_email", "same_device", "ip_rate", "velocity"] },
+        "milestones": { "type": "object" },
+        "fingerprint_hash": { "type": "string", "maxLength": 64 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "referrer_uid",
+        "referrer_code",
+        "invitee_uid",
+        "invitee_masked",
+        "status",
+        "risk_flag",
+        "milestones",
+        "fingerprint_hash",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "PointsLedgerEntry": {
+      "title": "PointsLedgerEntry",
+      "description": "Registro immutabile (append-only) dei Crown Credits guadagnati, in revisione o revocati dall'admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "delta": { "type": "number" },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "referral_signup_referrer",
+            "referral_signup_invitee",
+            "referral_email_verified",
+            "referral_academy_mod1",
+            "referral_telegram_or_profile",
+            "referral_checklist_complete",
+            "personal_academy_mod1",
+            "personal_checklist",
+            "admin_reversal",
+            "admin_grant"
+          ]
+        },
+        "source": { "type": "string", "enum": ["referral", "personal", "admin_reversal", "admin_grant"] },
+        "ref_user_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ref_label_masked": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["approved", "pending_review", "revoked"] },
+        "ref_entry_id": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 200 },
+        "fingerprint_hash": { "type": "string", "maxLength": 64 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "user_id",
+        "delta",
+        "reason",
+        "source",
+        "ref_user_id",
+        "ref_label_masked",
+        "status",
+        "created_at"
+      ]
+    },
+    "UserLevel": {
+      "title": "UserLevel",
+      "description": "Proiezione pubblica non-PII di Crown Credits e grado utente (Bronze/Silver/Gold/King) derivata dal ledger.",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "display_name_masked": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "referral_code": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "total_credits": { "type": "number" },
+        "referral_credits": { "type": "number" },
+        "personal_credits": { "type": "number" },
+        "level": { "type": "string", "enum": ["Bronze", "Silver", "Gold", "King"] },
+        "is_blocked": { "type": "boolean" },
+        "invited_count": { "type": "number" },
+        "notify_opt_in": { "type": "boolean" },
+        "notify_channel": { "type": "string", "enum": ["none", "email", "telegram"] },
+        "public_badge": { "type": "boolean" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "user_id",
+        "display_name_masked",
+        "referral_code",
+        "total_credits",
+        "referral_credits",
+        "personal_credits",
+        "level",
+        "is_blocked",
+        "invited_count",
+        "notify_opt_in",
+        "notify_channel",
+        "public_badge",
+        "updated_at"
+      ]
+    },
+    "PremiumUnlock": {
+      "title": "PremiumUnlock",
+      "description": "Registro degli sblocchi contenuti premium ottenuti con Crown Credits (nessun pagamento monetario).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "item_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "required_tier": { "type": "string", "enum": ["Silver", "Gold", "King"] },
+        "required_credits": { "type": "number" },
+        "unlocked_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "user_id", "item_id", "required_tier", "required_credits", "unlocked_at"]
+    },
+    "UserJourneyProgress": {
+      "title": "UserJourneyProgress",
+      "description": "Stato del percorso guidato post-registrazione dell'utente (profilo, studio gratuito, demo, referral, operatività).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedSteps": {
+          "type": "array",
+          "description": "Elenco dei passaggi completati (max 5: profile, academy, practice, referral, operate)."
+        },
+        "dismissedBanner": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "completedSteps", "dismissedBanner", "updatedAt"]
+    },
+    "UserPuPrimeSetup": {
+      "title": "UserPuPrimeSetup",
+      "description": "Configurazione manuale PU Prime MT5 personalizzata (deposito, leva, mapping simboli, opzioni operative e journal demo) salvata per singolo utente/Owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "configJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24000
+        },
+        "paperStateJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 90000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "configJson", "paperStateJson", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profilo educativo dell'utente registrato, accessibile solo dal proprietario e dal titolare della piattaforma."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Informazioni di contatto PII isolate per il proprietario dell'account e il titolare verificato."
+    },
+    "/users/{userId}/strategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/UserStrategy" },
+      "description": "Schede strategia personali salvate dall'utente."
+    },
+    "/users/{userId}/journal/{entryId}": {
+      "schema": { "$ref": "#/entities/UserJournalEntry" },
+      "description": "Operazioni registrate nel Trading Journal personale dell'utente."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/UserTradingAccount" },
+      "description": "Conti di investimento Demo e Live configurati dall'utente con obiettivi mensili e limiti drawdown."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserChecklistState" },
+      "description": "Preferenze e checklist didattica pre-operazione dell'utente."
+    },
+    "/users/{userId}/puprime_setup/{setupId}": {
+      "schema": { "$ref": "#/entities/UserPuPrimeSetup" },
+      "description": "Configurazione manuale PU Prime (deposito, leva, simboli, parametri) e journal demo salvati per utente/Owner."
+    },
+    "/tracking_events/{eventId}": {
+      "schema": { "$ref": "#/entities/TrackingEvent" },
+      "description": "Log append-only delle visite e delle azioni di utilizzo, leggibile esclusivamente dal titolare verificato."
+    },
+    "/owner_bot/{botId}": {
+      "schema": { "$ref": "#/entities/OwnerBotState" },
+      "description": "Stato e parametri dei bot autonomi operatore ('primary' multi-mercato e 'gold_xauusd' comitato oro 3/4), accessibili esclusivamente dal titolare verificato."
+    },
+    "/owner_bot/{botId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/OwnerBotTrade" },
+      "description": "Operazioni aperte e storiche del bot autonomo operatore, accessibili esclusivamente dal titolare verificato."
+    },
+    "/public_preview_bot/{botId}": {
+      "schema": { "$ref": "#/entities/OwnerBotState" },
+      "description": "Stato condiviso del Bot Anteprima pubblico ('live') sincronizzato per tutti gli utenti (lettura pubblica senza PII, scrittura solo Owner verificato)."
+    },
+    "/public_preview_bot/{botId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/OwnerBotTrade" },
+      "description": "Operazioni aperte e storiche del Bot Anteprima condiviso pubblico (lettura pubblica senza PII, scrittura solo Owner verificato)."
+    },
+    "/waitlist/{subscriberId}": {
+      "schema": { "$ref": "#/entities/WaitlistSubscriber" },
+      "description": "Lista d'attesa per il lancio ufficiale con registrazione pubblica e consultazione per l'amministratore."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppLaunchConfig" },
+      "description": "Configurazione globale ('launch' per stato di lancio, 'public_site' per social/broker pubblici e 'mt5_bridge' per config/hash MT5) gestita esclusivamente dall'amministratore."
+    },
+    "/social_traders/{uid}": {
+      "schema": { "$ref": "#/entities/SocialTraderProfile" },
+      "description": "Profilo pubblico Social Demo (senza PII) visibile in classifica se isPublic == true e modificabile solo dal titolare uid."
+    },
+    "/social_posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialTradePost" },
+      "description": "Investimenti demo condivisi dagli utenti con visibilità pubblica o privata, modificabili solo dall'autore."
+    },
+    "/social_follows/{followId}": {
+      "schema": { "$ref": "#/entities/SocialFollow" },
+      "description": "Relazioni di follow tra conti demo gestite dal follower autenticato."
+    },
+    "/social_community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialCommunityPost" },
+      "description": "Post pubblici nella bacheca di discussione Social Demo."
+    },
+    "/social_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/SocialPostComment" },
+      "description": "Commenti pubblici sotto investimenti demo o post community."
+    },
+    "/social_chats/{chatId}": {
+      "schema": { "$ref": "#/entities/SocialChatThread" },
+      "description": "Metadati e anteprima delle chat private 1-a-1 accessibili esclusivamente ai due partecipanti."
+    },
+    "/social_chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SocialChatMessage" },
+      "description": "Messaggi privati in tempo reale leggibili e scrivibili esclusivamente dai due partecipanti."
+    },
+    "/delegated_viewers/{delegateId}": {
+      "schema": { "$ref": "#/entities/DelegatedViewer" },
+      "description": "Allowlist di email autorizzate (sola lettura su pannello Owner + bot personale isolato), gestibile esclusivamente dall'Owner verificato."
+    },
+    "/users/{userId}/bots/{botId}": {
+      "schema": { "$ref": "#/entities/OwnerBotState" },
+      "description": "Stato del bot personale isolato (paper trading su dati live) appartenente all'utente delegato verificato."
+    },
+    "/users/{userId}/bots/{botId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/OwnerBotTrade" },
+      "description": "Operazioni del bot personale isolato appartenente all'utente delegato verificato."
+    },
+    "/referral_events/{eventId}": {
+      "schema": { "$ref": "#/entities/ReferralEvent" },
+      "description": "Registrazione immutabile degli inviti tramite link referral (senza email o dati sensibili)."
+    },
+    "/bot_access_requests/{userId}": {
+      "schema": { "$ref": "#/entities/BotAccessRequest" },
+      "description": "Verifica affiliazione FP Trading e deposito >= 300 EUR per sbloccare il download del Bot APM Trading Lab."
+    },
+    "/active_presence/{sessionId}": {
+      "schema": { "$ref": "#/entities/ActivePresence" },
+      "description": "Heartbeat di presenza in tempo reale delle sessioni attive sul sito, leggibile solo da Owner e delegati."
+    },
+    "/site_feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/SiteFeedback" },
+      "description": "Valutazioni 1-5 stelle e suggerimenti costruttivi degli utenti sul sito, leggibili da Owner/delegati e gestibili solo dall'Owner verificato."
+    },
+    "/public_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/PublicReview" },
+      "description": "Recensioni pubbliche selezionate e approvate dall'Owner (zero PII, visibili a tutti i visitatori)."
+    },
+    "/public_stats/{statId}": {
+      "schema": { "$ref": "#/entities/PublicFeedbackStats" },
+      "description": "Media stelle e conteggio pubblico aggregato aggiornato esclusivamente dall'Owner verificato."
+    },
+    "/referral_codes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Lookup pubblico non-PII codice referral -> owner_uid."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Inviti verificati, in revisione o revocati tra utenti con flag anti-abuso."
+    },
+    "/points_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/PointsLedgerEntry" },
+      "description": "Ledger immutabile (append-only) dei Crown Credits."
+    },
+    "/user_levels/{userId}": {
+      "schema": { "$ref": "#/entities/UserLevel" },
+      "description": "Proiezione pubblica classifica e livello derivato dal ledger."
+    },
+    "/premium_unlocks/{unlockId}": {
+      "schema": { "$ref": "#/entities/PremiumUnlock" },
+      "description": "Contenuti premium Silver/Gold/King sbloccati con Crown Credits."
+    }
+  }
+}

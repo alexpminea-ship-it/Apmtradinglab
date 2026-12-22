@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function () {
+        function isBrowserExtensionError(reasonOrEvent) {
+          if (!reasonOrEvent) return false;
+          var msg = '';
+          var stack = '';
+          var filename = '';
+          if (typeof reasonOrEvent === 'string') {
+            msg = reasonOrEvent;
+          } else {
+            msg = String(reasonOrEvent.message || (reasonOrEvent.reason && reasonOrEvent.reason.message) || reasonOrEvent.reason || '');
+            stack = String(reasonOrEvent.stack || (reasonOrEvent.error && reasonOrEvent.error.stack) || (reasonOrEvent.reason && reasonOrEvent.reason.stack) || '');
+            filename = String(reasonOrEvent.filename || '');
+          }
+          var combined = filename + '\n' + stack + '\n' + msg;
+          if (/chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\//i.test(combined)) {
+            return true;
+          }
+          if (/Failed to connect to MetaMask/i.test(msg)) {
+            return true;
+          }
+          return false;
+        }
+        window.addEventListener(
+          'unhandledrejection',
+          function (e) {
+            if (isBrowserExtensionError(e)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'error',
+          function (e) {
+            if (isBrowserExtensionError(e)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <link
+      rel="icon"
+      type="image/png"
+      href="/assets/aistudio/apm-trading-lab-favicon-32.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      href="/assets/aistudio/apm-trading-lab-favicon-180.png"
+    />
+    <title>APM Trading Lab — Free Trading Academy, Tools &amp; Paper Bot Demo</title>
+    <meta
+      name="description"
+      content="APM Trading Lab in pre-launch: free trading Academy, risk tools, read-only Paper Bot Demo, Crown Credits and roadmap."
+    />
+    <meta property="og:title" content="APM Trading Lab — Free Trading Academy, Tools &amp; Paper Bot Demo" />
+    <meta
+      property="og:description"
+      content="APM Trading Lab in pre-launch: free trading Academy, risk tools, read-only Paper Bot Demo, Crown Credits and roadmap."
+    />
+    <meta property="og:image" content="/assets/aistudio/apm-trading-lab-avatar-1080.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/assets/aistudio/apm-trading-lab-avatar-1080.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#060A14] text-[#F1F6FF] antialiased selection:bg-[#59F6DB]/25 selection:text-[#F1F6FF]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
